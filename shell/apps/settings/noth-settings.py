@@ -246,8 +246,102 @@ class Settings(QObject):
             pics = os.path.join(HOME, "Images")
         photos = [f for f in sorted(glob.glob(os.path.join(pics, "*")), key=lambda f: -os.path.getmtime(f))
                   if f.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))][:11]
+        me = self._user_path()
+        info = self._user_props(me) if me else {}
+        others = []
+        code, out = run(["busctl", "--system", "--json=short", "call", "org.freedesktop.Accounts",
+                         "/org/freedesktop/Accounts", "org.freedesktop.Accounts", "ListCachedUsers"])
+        try:
+            paths = json.loads(out)["data"][0] if code == 0 else []
+        except (ValueError, KeyError, IndexError):
+            paths = []
+        for path in paths:
+            if path == me:
+                continue
+            u = self._user_props(path)
+            if u.get("login"):
+                u["path"] = path
+                others.append(u)
         return {"login": p.pw_name, "admin": admin, "home": p.pw_dir, "shell": os.path.basename(p.pw_shell),
-                "photos": photos, "accounts": has("busctl") and bool(self._user_path())}
+                "photos": photos, "accounts": has("busctl") and bool(me), "email": info.get("email", ""),
+                "others": sorted(others, key=lambda u: u["name"].casefold())}
+
+    def _user_props(self, path):
+        props = ["UserName", "RealName", "AccountType", "IconFile", "Email", "Uid"]
+        code, out = run(["busctl", "--system", "--json=short", "get-property", "org.freedesktop.Accounts", path,
+                         "org.freedesktop.Accounts.User", *props])
+        values = []
+        for line in out.splitlines():
+            try:
+                values.append(json.loads(line)["data"])
+            except (ValueError, KeyError):
+                pass
+        if code != 0 or len(values) != len(props):
+            return {}
+        d = dict(zip(props, values))
+        icon = d["IconFile"] if d["IconFile"] and os.path.isfile(d["IconFile"]) and os.access(d["IconFile"], os.R_OK) else ""
+        return {"login": d["UserName"], "name": d["RealName"] or d["UserName"], "admin": int(d["AccountType"]) == 1,
+                "icon": icon, "email": d["Email"], "uid": int(d["Uid"])}
+
+    def _accounts(self, *args, timeout=90):
+        return run(["busctl", "--system", "call", "org.freedesktop.Accounts", *args], timeout=timeout)
+
+    @Slot(str)
+    def setEmail(self, email):
+        email = email.strip()
+        if email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            self.message.emit("Adresse e-mail invalide")
+            return
+        self._background("account", lambda: "Adresse e-mail enregistrée" if self._accounts_call("SetEmail", email)
+                         else "Changement refusé", "account")
+
+    @Slot(str, bool)
+    def setAccountType(self, path, admin):
+        if path == self._user_path():
+            self.message.emit("Ton propre type de compte ne se change pas ici (tu pourrais perdre tes droits)")
+            return
+        self._background("account", lambda: "Type de compte changé" if self._accounts(
+            path, "org.freedesktop.Accounts.User", "SetAccountType", "i", "1" if admin else "0")[0] == 0
+            else "Changement refusé", "account")
+
+    @Slot(int, bool)
+    def deleteUser(self, uid, remove_files):
+        if uid == os.getuid():
+            return
+        self._background("account", lambda: ("Utilisateur supprimé" + (" avec ses fichiers" if remove_files else ""))
+                         if self._accounts("/org/freedesktop/Accounts", "org.freedesktop.Accounts", "DeleteUser", "xb",
+                                           str(uid), "true" if remove_files else "false")[0] == 0
+                         else "Suppression refusée", "account")
+
+    @Slot(str, str, str, str, bool)
+    def createUser(self, real_name, login, password, confirm, admin):
+        real_name, login = " ".join(real_name.split()), login.strip()
+        if not real_name or any(c in real_name for c in ",:"):
+            self.message.emit("Nom complet invalide")
+            return
+        if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}", login):
+            self.message.emit("Nom d'utilisateur : minuscules, chiffres, - et _ (sans espace ni accent)")
+            return
+        if len(password) < 8:
+            self.message.emit("Mot de passe trop court (8 caractères au moins)")
+            return
+        if password != confirm:
+            self.message.emit("Les deux mots de passe sont différents")
+            return
+
+        def work():
+            code, out = self._accounts("/org/freedesktop/Accounts", "org.freedesktop.Accounts", "CreateUser", "ssi",
+                                       login, real_name, "1" if admin else "0")
+            if code != 0:
+                return "Création refusée" + (" (ce nom existe déjà)" if "exists" in out.lower() else "")
+            path = out.split()[-1].strip('"') if out.split() else ""
+            # Mot de passe chiffré par openssl (lu sur l'entrée standard, jamais sur la ligne de commande)
+            code, hashed = run(["openssl", "passwd", "-6", "-stdin"], input_text=password + "\n")
+            if code != 0 or not hashed.strip().startswith("$6$") or not path:
+                return "Utilisateur créé, mais sans mot de passe : définis-le avec l'outil KDE"
+            ok = self._accounts(path, "org.freedesktop.Accounts.User", "SetPassword", "ss", hashed.strip(), "")[0] == 0
+            return f"Utilisateur « {login} » créé" + ("" if ok else " (mot de passe non enregistré)")
+        self._background("account", work, "account")
 
     def _accounts_call(self, method, value):
         path = self._user_path()

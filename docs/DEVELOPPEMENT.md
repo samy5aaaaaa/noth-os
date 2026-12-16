@@ -148,3 +148,12 @@ Donc : Entrée envoie le mot de passe tout de suite **et** le garde jusqu'au ver
 - **Compte** (clic sur la carte du compte) : nom affiché et photo via AccountsService (`busctl --system … SetRealName / SetIconFile`, copie aussi dans `~/.face.icon`), choix de la photo parmi le dossier Images ou l'initiale, changement du mot de passe avec `passwd` dans un pseudo-terminal (rien sur la ligne de commande ; messages : changé, mot de passe actuel incorrect, trop simple). « Autres comptes » ouvre le module KDE.
 - **Photos rondes** : dessinées dans un Canvas (découpe en cercle, recadrage au centre), aussi sur l'écran de verrouillage (l'ancien masque ne s'affichait pas).
 - **Défilement** : la liste des sections défile (barre de défilement visible quand elle dépasse) ; molette cran par cran (`WheelScroll`, 60 px par cran) dans la liste et dans le panneau, jusqu'au bout.
+
+## v0.9.2 — Options avancées du compte dans Réglages
+
+La fenêtre KDE « Utilisateurs » ne peut pas prendre la charte (seulement les couleurs) : tout ce qu'elle fait est désormais dans la page **Compte** de Réglages.
+
+- Profil : adresse e-mail (AccountsService `SetEmail`), nom d'utilisateur et type de compte affichés.
+- Autres utilisateurs : liste (`ListCachedUsers`), passage Administrateur ⇄ Standard (`SetAccountType`, refusé pour son propre compte), suppression avec confirmation, en gardant ou non ses fichiers (`DeleteUser`).
+- Ajouter un utilisateur : nom complet, identifiant proposé automatiquement, mot de passe (8 caractères minimum, chiffré par `openssl passwd -6` avant `SetPassword`), case Administrateur.
+- Toutes les actions système passent par AccountsService : Fedora demande le mot de passe administrateur (polkit) quand il le faut.

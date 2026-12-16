@@ -982,6 +982,22 @@ Window {
                     Pill { text: "Enregistrer"; primary: true; onClicked: settings.setRealName(nameField.text) }
                 }
                 Row2 {
+                    label: "Adresse e-mail"
+                    hint: s.email ? s.email : "Facultative"
+                    Field { id: mailField; width: 200; placeholder: "nom@exemple.fr"; onAccepted: settings.setEmail(text) }
+                    Pill { text: "Enregistrer"; primary: true; onClicked: settings.setEmail(mailField.text) }
+                }
+                Row2 {
+                    label: "Nom d'utilisateur"
+                    hint: "Identifiant de connexion, il ne se change pas"
+                    Text { text: s.login || ""; color: "#C8C8C8"; font.family: win.grotesk; font.pixelSize: 14 }
+                }
+                Row2 {
+                    label: "Type de compte"
+                    hint: s.admin ? "Peut installer des logiciels et changer les réglages du système" : "Ne peut pas modifier le système"
+                    Chip { text: s.admin ? "Administrateur" : "Standard"; selected: true }
+                }
+                Row2 {
                     label: "Photo"
                     hint: "Choisis une image de ton dossier Images, ou garde l'initiale"
                     last: true
@@ -1039,11 +1055,79 @@ Window {
                 }
             }
             Card {
+                header: "AUTRES UTILISATEURS"
+                Repeater {
+                    model: s.others || []
+                    delegate: Column {
+                        id: other
+                        required property var modelData
+                        required property int index
+                        width: parent ? parent.width : 0
+                        property bool confirm: false
+                        Row2 {
+                            label: other.modelData.name
+                            hint: other.modelData.login + " · " + (other.modelData.admin ? "Administrateur" : "Standard")
+                            last: !other.confirm && other.index === (win.st.others || []).length - 1
+                            Chip { text: "Administrateur"; selected: other.modelData.admin; onClicked: settings.setAccountType(other.modelData.path, !other.modelData.admin) }
+                            Pill { text: "Supprimer"; danger: true; onClicked: other.confirm = !other.confirm }
+                        }
+                        Row {
+                            visible: other.confirm
+                            spacing: 10
+                            bottomPadding: 12
+                            Text { anchors.verticalCenter: parent.verticalCenter; text: "Supprimer « " + other.modelData.login + " » ?"; color: win.ink; font.family: win.grotesk; font.pixelSize: 13 }
+                            Pill { text: "Garder ses fichiers"; onClicked: { settings.deleteUser(other.modelData.uid, false); other.confirm = false; } }
+                            Pill { text: "Tout supprimer"; danger: true; onClicked: { settings.deleteUser(other.modelData.uid, true); other.confirm = false; } }
+                            Pill { text: "Annuler"; onClicked: other.confirm = false }
+                        }
+                    }
+                }
+                Hint { visible: (s.others || []).length === 0; bottomPadding: 14; text: "Tu es le seul utilisateur de cet ordinateur." }
+            }
+            Card {
+                header: "AJOUTER UN UTILISATEUR"
                 Row2 {
-                    label: "Autres comptes et options avancées"
-                    hint: "Ajouter un utilisateur, connexion automatique…"
+                    label: "Nom complet"
+                    Field {
+                        id: newName
+                        width: 240
+                        placeholder: "Prénom Nom"
+                        // Propose un identifiant à partir du nom (minuscules, sans accent ni espace)
+                        onTextChanged: {
+                            if (newLogin.text !== "" && newLogin.text !== newLogin.suggested)
+                                return;   // identifiant tapé à la main : on n'y touche pas
+                            newLogin.suggested = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "").slice(0, 32);
+                            newLogin.text = newLogin.suggested;
+                        }
+                    }
+                }
+                Row2 {
+                    label: "Nom d'utilisateur"
+                    hint: "Minuscules et chiffres, sans espace"
+                    Field { id: newLogin; width: 240; placeholder: "identifiant"; property string suggested: "" }
+                }
+                Row2 {
+                    label: "Mot de passe"
+                    hint: "8 caractères au moins"
+                    Field { id: newPw; width: 240; placeholder: "Mot de passe"; secret: true }
+                }
+                Row2 {
+                    label: "Confirmer"
+                    Field { id: newPw2; width: 240; placeholder: "Retape le mot de passe"; secret: true }
+                }
+                Row2 {
+                    label: "Administrateur"
+                    hint: "Pourra installer des logiciels et changer les réglages du système"
                     last: true
-                    Pill { text: "Ouvrir"; onClicked: settings.openTool("users") }
+                    Toggle { id: newAdmin; checked: false }
+                    Pill {
+                        text: "Créer"
+                        primary: true
+                        onClicked: {
+                            settings.createUser(newName.text, newLogin.text, newPw.text, newPw2.text, newAdmin.checked);
+                            newPw.text = ""; newPw2.text = "";
+                        }
+                    }
                 }
             }
             Hint { visible: s.accounts === false; text: "Le service des comptes (AccountsService) est indisponible : le nom et la photo ne peuvent pas être changés ici." }
