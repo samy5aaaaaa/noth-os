@@ -190,3 +190,7 @@ Sur l'écran de verrouillage (`DotClock.qml`) et le widget horloge du bureau (`D
 ## v0.9.6 — Détection de Kvantum
 
 Le style Kvantum est cherché sous tout nom contenant « kvantum » dans les dossiers de styles Qt 6, et `install.sh` retente `dnf install kvantum` à l'étape des menus s'il manque.
+
+## v0.9.7 — Kvantum bien détecté
+
+`find … | grep -q .` échouait sous `set -o pipefail` : `find` sort en erreur quand un des dossiers cherchés manque (`/usr/lib/qt6` sur Fedora), même s'il a trouvé le fichier. La détection utilise maintenant `compgen -G` dossier par dossier.

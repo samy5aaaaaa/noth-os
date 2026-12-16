@@ -285,8 +285,10 @@ rm -rf "$CONF/Kvantum/NothOS"
 cp -r "$REPO/theme/kvantum/NothOS" "$CONF/Kvantum/NothOS"
 kwriteconfig6 --file "$CONF/Kvantum/kvantum.kvconfig" --group General --key theme NothOS
 kvantum_present() {
-    find /usr/lib64/qt6/plugins/styles /usr/lib/qt6/plugins/styles /usr/lib/*/qt6/plugins/styles \
-        -iname '*kvantum*' 2>/dev/null | grep -q .
+    # Simple recherche par motif : pas de « find | grep », qui échoue avec pipefail si un dossier manque
+    compgen -G '/usr/lib64/qt6/plugins/styles/*kvantum*' >/dev/null \
+        || compgen -G '/usr/lib/qt6/plugins/styles/*kvantum*' >/dev/null \
+        || compgen -G '/usr/lib/*/qt6/plugins/styles/*kvantum*' >/dev/null
 }
 if ! kvantum_present && [ "$USE_DNF" -eq 1 ]; then
     info "Installation de Kvantum (ton mot de passe peut être demandé)…"
