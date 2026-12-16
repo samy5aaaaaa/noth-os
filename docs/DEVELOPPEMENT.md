@@ -244,3 +244,7 @@ Correction :
 - `shell/apps/launcher/noth-shortcut.py` règle les touches en direct par D-Bus (`doRegister`, `actionList`, `shortcutKeys`, `setForeignShortcutKeys`). Il retire Méta+Espace et Alt+Espace à leur détenteur (KRunner garde Alt+F2 et la touche Recherche), puis les donne au lanceur. Le service enregistre lui-même le résultat.
 - Si le service n'est pas joignable, on retombe sur l'écriture du fichier. `--remove` (désinstallation) rend Alt+Espace à KRunner.
 - Testé contre un faux service : retrait chez KRunner, attribution, deuxième passage sans effet, retour arrière.
+
+## v0.10.2 — Icônes Redémarrer, Se déconnecter, Suspendre
+
+Le thème d'icônes donnait le dessin « Éteindre » à `system-reboot` et `system-log-out`. Ils ont maintenant leur dessin : flèche qui tourne en rond avec un point rouge au centre (redémarrer), porte avec une flèche (se déconnecter), lune (`system-suspend`, veille).
