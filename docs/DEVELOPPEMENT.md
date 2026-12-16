@@ -186,3 +186,7 @@ Sur l'écran de verrouillage (`DotClock.qml`) et le widget horloge du bureau (`D
 **Widgets du bureau :** Plasma retient une position par résolution d'écran. Quand la résolution change (fenêtre de la VM), il déplace les colonnes : elles se chevauchent ou sortent de l'écran.
 - Chaque colonne vérifie sa place 4 s après un changement de taille. Si elle est fausse, elle lance `noth-style relayout L H`, qui repose les deux colonnes (32 px des bords) et remet la ville de la météo.
 - Garde-fous : rien si les widgets sont masqués dans Réglages, un essai par 30 s, 3 essais au plus par résolution en 10 min.
+
+## v0.9.6 — Détection de Kvantum
+
+Le style Kvantum est cherché sous tout nom contenant « kvantum » dans les dossiers de styles Qt 6, et `install.sh` retente `dnf install kvantum` à l'étape des menus s'il manque.

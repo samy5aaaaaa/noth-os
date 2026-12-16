@@ -284,11 +284,20 @@ mkdir -p "$CONF/Kvantum"
 rm -rf "$CONF/Kvantum/NothOS"
 cp -r "$REPO/theme/kvantum/NothOS" "$CONF/Kvantum/NothOS"
 kwriteconfig6 --file "$CONF/Kvantum/kvantum.kvconfig" --group General --key theme NothOS
-if find /usr/lib64/qt6/plugins/styles /usr/lib/qt6/plugins/styles -name 'libkvantum.so' 2>/dev/null | grep -q .; then
+kvantum_present() {
+    find /usr/lib64/qt6/plugins/styles /usr/lib/qt6/plugins/styles /usr/lib/*/qt6/plugins/styles \
+        -iname '*kvantum*' 2>/dev/null | grep -q .
+}
+if ! kvantum_present && [ "$USE_DNF" -eq 1 ]; then
+    info "Installation de Kvantum (ton mot de passe peut être demandé)…"
+    sudo dnf install -y kvantum || warn "dnf n'a pas pu installer « kvantum »."
+fi
+if kvantum_present; then
     # Le style est choisi par noth-style (Kvantum en sombre, Breeze en clair), appliqué plus bas
     info "Thème Kvantum Noth OS : menus arrondis en verre sombre, accent rouge, applis KDE assorties."
 else
-    warn "Kvantum absent : les menus gardent le style KDE (relance sans --no-dnf pour l'installer)."
+    warn "Kvantum absent : les menus gardent le style KDE."
+    warn "Envoie le résultat de : rpm -q kvantum ; rpm -ql kvantum | grep -i styles"
 fi
 
 # --- Terminal ----------------------------------------------------------------

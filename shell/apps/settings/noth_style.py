@@ -142,9 +142,10 @@ def apply_theme(style):
 
 def kvantum_ready():
     """Le moteur Kvantum (paquet Fedora « kvantum ») et le thème Noth OS sont-ils installés ?"""
-    plugins = ("/usr/lib64/qt6/plugins/styles", "/usr/lib/qt6/plugins/styles",
-               "/usr/lib/x86_64-linux-gnu/qt6/plugins/styles")
-    engine = any(os.path.isfile(os.path.join(d, "libkvantum.so")) for d in plugins)
+    import glob
+    engine = any(glob.glob(pattern) for pattern in (
+        "/usr/lib64/qt6/plugins/styles/*kvantum*", "/usr/lib/qt6/plugins/styles/*kvantum*",
+        "/usr/lib/*/qt6/plugins/styles/*kvantum*"))
     return engine and os.path.isfile(os.path.join(CONF, "Kvantum", "NothOS", "NothOS.kvconfig"))
 
 
