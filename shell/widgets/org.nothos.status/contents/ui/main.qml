@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 /*
  * Noth OS — Icônes de la barre du haut : Wi-Fi, recherche, batterie (comme la maquette)
  *  - Wi-Fi : état réel (nmcli) ; clic : réglages réseau
- *  - Recherche : ouvre KRunner
+ *  - Recherche : ouvre le lanceur Noth OS (KRunner s'il manque)
  *  - Batterie : niveau réel ; clic : réglages d'énergie
  */
 import QtQuick
@@ -111,7 +111,7 @@ PlasmoidItem {
                 MouseArea {
                     anchors.fill: parent
                     anchors.margins: -6
-                    onClicked: root.run("gdbus call --session --dest org.kde.krunner --object-path /App --method org.kde.krunner.App.display")
+                    onClicked: root.run("if [ -x \"$HOME/.local/bin/noth-launcher\" ]; then \"$HOME/.local/bin/noth-launcher\"; else gdbus call --session --dest org.kde.krunner --object-path /App --method org.kde.krunner.App.display; fi")
                 }
             }
 

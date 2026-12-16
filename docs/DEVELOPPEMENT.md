@@ -217,3 +217,18 @@ Le « : » de la police Doto ressemblait à deux croix. `org.nothos.menuclock` a
 ## v0.9.11 — Widgets mis à jour bien rechargés
 
 Plasma garde le code QML compilé des widgets dans `~/.cache/plasmashell/qmlcache` et pouvait réafficher l'ancienne version d'un widget mis à jour. `install.sh` et `noth-style` vident ce cache avant de relancer le bureau.
+
+## v0.10 — Lanceur (façon Spotlight)
+
+Maquette « 03 · Lanceur », dans `shell/apps/launcher` (Python + PySide6 + QML, comme Fichiers et Réglages).
+- **Recherche :**
+  - Applications (fichiers `.desktop` de KDE, Flatpak compris), avec les noms Noth OS de la maquette : Navigateur, Musique, Notes, Appareil photo, Terminal…
+  - Réglages Noth OS (« wifi » → Réglages › Wi-Fi).
+  - Fichiers du dossier personnel (index refait en arrière-plan toutes les 2 min, dossiers cachés exclus).
+  - Calculs (`12*3+4`, `2^10`, `15% de 80`, `sqrt(2)`, virgule décimale ; Entrée copie le résultat).
+  - Recherche web (DuckDuckGo).
+- **Sans texte :** les 6 applis de la maquette et les 3 derniers fichiers ouverts.
+- **Clavier :** ↑ ↓ (ou Tab), Entrée, Échap (vide le champ puis ferme). Un clic à côté ou un changement de fenêtre ferme aussi.
+- **Toujours prêt :** `noth-launcher --daemon` démarre caché à la connexion (`~/.config/autostart`). `noth-launcher` lui envoie « toggle » par un socket Unix (`$XDG_RUNTIME_DIR/noth-launcher.sock`), sans charger Qt, donc il s'ouvre aussitôt. S'il ne tourne pas, il est démarré détaché.
+- **Raccourcis :** Méta+Espace et Alt+Espace (`kglobalshortcutsrc`, actifs après reconnexion). KRunner garde Alt+F2. La loupe de la barre du haut et « Rechercher une application… » du menu Noth ouvrent le lanceur.
+- **Testé :** rendus (vide, fichiers, calcul, réglages), calculs, cycle du service (démarrage, ouverture, doublon ignoré, arrêt).

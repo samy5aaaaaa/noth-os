@@ -473,6 +473,54 @@ StartupNotify=true
 Keywords=réglages;paramètres;préférences;wifi;bluetooth;son;écran;fond;thème;
 EOF
 update-desktop-database "$DATA/applications" >/dev/null 2>&1 || true
+
+# --- Lanceur (façon Spotlight) -------------------------------------------------
+step "Lanceur"
+rm -rf "$APPS/launcher"
+cp -r "$REPO/shell/apps/launcher" "$APPS/launcher"
+cat > "$HOME/.local/bin/noth-launcher" <<EOF
+#!/bin/sh
+# Noth OS — Lanceur (recherche d'apps, fichiers, réglages, calculs)
+if python3 -c "import PySide6.QtQuick" 2>/dev/null; then
+    exec python3 "$APPS/launcher/noth-launcher.py" "\$@"
+else
+    exec krunner
+fi
+EOF
+chmod +x "$HOME/.local/bin/noth-launcher"
+cat > "$DATA/applications/org.nothos.launcher.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Lanceur
+Comment=Rechercher une app, un fichier, un réglage ou faire un calcul
+Exec=$HOME/.local/bin/noth-launcher
+Icon=search
+NoDisplay=true
+Terminal=false
+StartupNotify=false
+X-KDE-Shortcuts=Meta+Space,Alt+Space
+EOF
+# Prêt en arrière-plan dès la connexion, pour s'ouvrir sans attendre
+mkdir -p "$CONF/autostart"
+cat > "$CONF/autostart/org.nothos.launcher-daemon.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Lanceur Noth OS (arrière-plan)
+Exec=$HOME/.local/bin/noth-launcher --daemon
+NoDisplay=true
+X-KDE-autostart-phase=2
+EOF
+# Raccourcis : Méta+Espace et Alt+Espace ouvrent le lanceur ; KRunner garde Alt+F2
+kwriteconfig6 --file kglobalshortcutsrc --group services --group org.nothos.launcher.desktop \
+    --key _launch "Meta+Space	Alt+Space"
+kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.krunner.desktop \
+    --key _launch "Alt+F2	Search"
+update-desktop-database "$DATA/applications" >/dev/null 2>&1 || true
+# Nouvelle version : on arrête l'ancien lanceur et on démarre le nouveau en arrière-plan
+"$HOME/.local/bin/noth-launcher" --quit >/dev/null 2>&1 || true
+sleep 1
+(setsid "$HOME/.local/bin/noth-launcher" --daemon >/dev/null 2>&1 &)
+info "Méta+Espace ou Alt+Espace, ou la loupe de la barre du haut (raccourcis actifs après reconnexion)."
 # Réapplique le style enregistré (accent, transparence…) sur les fichiers tout juste réinstallés
 python3 "$APPS/settings/noth_style.py" apply --no-restart >/dev/null 2>&1 || warn "Style Noth OS non réappliqué."
 info "Appli Réglages installée (dock, menu du logo)."

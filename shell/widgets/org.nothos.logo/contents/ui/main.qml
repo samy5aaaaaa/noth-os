@@ -85,7 +85,7 @@ PlasmoidItem {
             PlasmaExtras.MenuItem {
                 text: "Rechercher une application…"
                 icon: "search"
-                onClicked: root.run("gdbus call --session --dest org.kde.krunner --object-path /App --method org.kde.krunner.App.display")
+                onClicked: root.run("if [ -x \"$HOME/.local/bin/noth-launcher\" ]; then \"$HOME/.local/bin/noth-launcher\"; else gdbus call --session --dest org.kde.krunner --object-path /App --method org.kde.krunner.App.display; fi")
             }
             PlasmaExtras.MenuItem { separator: true }
             PlasmaExtras.MenuItem {
