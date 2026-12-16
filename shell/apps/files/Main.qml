@@ -662,22 +662,39 @@ Window {
         property string glyph: ""
         property string tip: ""
         signal clicked()
-        width: 13
-        height: 13
-        radius: 6.5
+        width: 14
+        height: 14
+        radius: 7
         color: wbArea.containsMouse ? (filled ? "#FF4A50" : win.ink) : (filled ? win.accent : "transparent")
         border.width: filled || wbArea.containsMouse ? 0 : 1.2
         border.color: "#8A8A8A"
         Accessible.role: Accessible.Button
         Accessible.name: tip
-        Text {
-            anchors.centerIn: parent
-            anchors.verticalCenterOffset: -0.5
+        // Symbole dessiné (et non une lettre) : exactement centré, comme sur les autres fenêtres
+        Canvas {
+            id: wbGlyph
+            anchors.fill: parent
             visible: wbArea.containsMouse
-            text: wb.glyph === "x" ? "×" : (wb.glyph === "-" ? "−" : "+")
-            color: "#0E0E0E"
-            font.pixelSize: 11
-            font.weight: Font.Bold
+            onVisibleChanged: requestPaint()
+            onPaint: {
+                const ctx = getContext("2d");
+                ctx.reset();
+                ctx.strokeStyle = "#0E0E0E";
+                ctx.lineWidth = 1.4;
+                ctx.lineCap = "round";
+                const c = width / 2, r = width * 0.2;
+                ctx.beginPath();
+                if (wb.glyph === "x") {
+                    ctx.moveTo(c - r, c - r); ctx.lineTo(c + r, c + r);
+                    ctx.moveTo(c + r, c - r); ctx.lineTo(c - r, c + r);
+                } else {
+                    ctx.moveTo(c - r - 0.6, c); ctx.lineTo(c + r + 0.6, c);
+                    if (wb.glyph === "+") {
+                        ctx.moveTo(c, c - r - 0.6); ctx.lineTo(c, c + r + 0.6);
+                    }
+                }
+                ctx.stroke();
+            }
         }
         MouseArea { id: wbArea; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; onClicked: wb.clicked() }
     }
