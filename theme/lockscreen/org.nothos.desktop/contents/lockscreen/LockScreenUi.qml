@@ -675,30 +675,41 @@ Item {
                 }
                 Image {
                     id: userImage
-                    anchors.fill: parent
                     visible: false
-                    layer.enabled: true
                     source: kscreenlocker_userImage !== ""
                             ? "file://" + kscreenlocker_userImage.split("/").map(encodeURIComponent).join("/") : ""
-                    sourceSize: Qt.size(width * 2, height * 2)
-                    fillMode: Image.PreserveAspectCrop
+                    cache: false
                 }
-                // Photo découpée en rond
-                Rectangle {
-                    id: photoMask
-                    anchors.fill: parent
-                    radius: width / 2
-                    visible: false
-                    layer.enabled: true
-                }
-                MultiEffect {
+                // Photo découpée en rond et recadrée au centre
+                Canvas {
+                    id: photo
                     anchors.fill: parent
                     visible: userImage.status === Image.Ready
-                    source: userImage
-                    maskEnabled: true
-                    maskSource: photoMask
-                    maskThresholdMin: 0.5
-                    maskSpreadAtMin: 1.0
+                    property string loaded: ""
+                    Connections {
+                        target: userImage
+                        function onStatusChanged() {
+                            if (userImage.status === Image.Ready) {
+                                photo.loaded = userImage.source.toString();
+                                photo.loadImage(photo.loaded);
+                            }
+                        }
+                    }
+                    onImageLoaded: requestPaint()
+                    onPaint: {
+                        const ctx = getContext("2d");
+                        ctx.reset();
+                        if (loaded === "" || !isImageLoaded(loaded)) return;
+                        const iw = userImage.implicitWidth, ih = userImage.implicitHeight;
+                        const side = Math.min(iw, ih);
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.arc(width / 2, height / 2, width / 2, 0, 2 * Math.PI);
+                        ctx.closePath();
+                        ctx.clip();
+                        ctx.drawImage(loaded, (iw - side) / 2, (ih - side) / 2, side, side, 0, 0, width, height);
+                        ctx.restore();
+                    }
                 }
             }
 

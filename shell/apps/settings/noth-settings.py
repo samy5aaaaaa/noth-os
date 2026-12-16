@@ -8,9 +8,14 @@ brightnessctl, pactl, plasma-apply-*, kwriteconfig6, upower, powerprofilesctl…
 
 Usage : noth-settings [section]
 """
+import fcntl
 import glob
+import grp
 import json
 import os
+import select
+import termios
+import time
 import platform
 import pwd
 import re
@@ -109,6 +114,62 @@ def split_nmcli(line):
     return out
 
 
+def change_password(current, new):
+    """Change le mot de passe avec passwd, dans un pseudo-terminal (passwd lit le terminal, pas un fichier).
+    Les mots de passe ne passent jamais par la ligne de commande."""
+    master, slave = os.openpty()
+
+    def as_terminal():
+        os.setsid()
+        fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
+
+    try:
+        proc = subprocess.Popen(["passwd"], stdin=slave, stdout=slave, stderr=slave, close_fds=True,
+                                preexec_fn=as_terminal, env={**os.environ, "LC_ALL": "C", "LANG": "C"})
+    except OSError:
+        os.close(master)
+        os.close(slave)
+        return "Commande passwd introuvable"
+    os.close(slave)
+    output, sent_current, sent_new, deadline = "", False, 0, time.monotonic() + 30
+    try:
+        while time.monotonic() < deadline:
+            ready, _w, _x = select.select([master], [], [], 0.5)
+            if ready:
+                try:
+                    chunk = os.read(master, 1024).decode("utf-8", "replace")
+                except OSError:
+                    break
+                if not chunk:
+                    break
+                output += chunk
+                low = output.lower()
+                if "bad password" in low:
+                    proc.kill()
+                    reason = output[low.rindex("bad password"):].split("\n")[0].split(":", 1)[-1].strip()
+                    return "Mot de passe refusé (trop simple)" + (f" : {reason}" if reason else "")
+                tail = low.rstrip()[-60:]
+                if not sent_current and "current" in tail and tail.endswith(":"):
+                    os.write(master, (current + "\n").encode())
+                    sent_current, output = True, ""
+                elif "new password" in tail and tail.endswith(":") and sent_new < 2:
+                    os.write(master, (new + "\n").encode())
+                    sent_new, output = sent_new + 1, ""
+            if proc.poll() is not None:
+                break
+        else:
+            proc.kill()
+            return "passwd ne répond pas"
+        proc.wait(timeout=5)
+    finally:
+        os.close(master)
+    if proc.returncode == 0:
+        return "Mot de passe changé"
+    if "authentication" in output.lower() or "failure" in output.lower() or not sent_new:
+        return "Mot de passe actuel incorrect"
+    return "Changement refusé"
+
+
 def plasma_script(js):
     return run(["gdbus", "call", "--session", "--dest", "org.kde.plasmashell", "--object-path", "/PlasmaShell",
                 "--method", "org.kde.PlasmaShell.evaluateScript", js], timeout=15)
@@ -125,7 +186,7 @@ class Settings(QObject):
         self._state = {}
         self._busy = ""
         self._style = noth_style.load()
-        self._section = section if section in [s[0] for s in SECTIONS] else "appearance"
+        self._section = section if section in [s[0] for s in SECTIONS] + ["account"] else "appearance"
         self._workDone.connect(self._finish, Qt.QueuedConnection)
 
     # --- Généralités ---------------------------------------------------------------
@@ -145,11 +206,92 @@ class Settings(QObject):
     def busy(self):
         return self._busy
 
-    @Property("QVariantMap", constant=True)
+    @Property("QVariantMap", notify=stateChanged)
     def account(self):
         p = pwd.getpwuid(os.getuid())
         name = (p.pw_gecos.split(",")[0] or p.pw_name).strip()
-        return {"name": name, "login": p.pw_name}
+        return {"name": name, "login": p.pw_name, "icon": self._user_icon()}
+
+    # --- Compte (AccountsService pour le nom et la photo, passwd pour le mot de passe) ---------
+    def _user_path(self):
+        login = pwd.getpwuid(os.getuid()).pw_name
+        code, out = run(["busctl", "--system", "--json=short", "call", "org.freedesktop.Accounts",
+                         "/org/freedesktop/Accounts", "org.freedesktop.Accounts", "FindUserByName", "s", login])
+        try:
+            return json.loads(out)["data"][0] if code == 0 else ""
+        except (ValueError, KeyError, IndexError):
+            return ""
+
+    def _user_icon(self):
+        path = self._user_path()
+        if path:
+            code, out = run(["busctl", "--system", "--json=short", "get-property", "org.freedesktop.Accounts",
+                             path, "org.freedesktop.Accounts.User", "IconFile"])
+            try:
+                icon = json.loads(out)["data"] if code == 0 else ""
+            except (ValueError, KeyError):
+                icon = ""
+            if icon and os.path.isfile(icon) and os.access(icon, os.R_OK):
+                return icon
+        for face in (os.path.join(HOME, ".face.icon"), os.path.join(HOME, ".face")):
+            if os.path.isfile(face):
+                return face
+        return ""
+
+    def _load_account(self):
+        p = pwd.getpwuid(os.getuid())
+        admin = any(p.pw_name in g.gr_mem for g in grp.getgrall() if g.gr_name in ("wheel", "sudo", "admin"))
+        pics = QStandardPaths.writableLocation(QStandardPaths.PicturesLocation)
+        if not os.path.isdir(pics):
+            pics = os.path.join(HOME, "Images")
+        photos = [f for f in sorted(glob.glob(os.path.join(pics, "*")), key=lambda f: -os.path.getmtime(f))
+                  if f.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))][:11]
+        return {"login": p.pw_name, "admin": admin, "home": p.pw_dir, "shell": os.path.basename(p.pw_shell),
+                "photos": photos, "accounts": has("busctl") and bool(self._user_path())}
+
+    def _accounts_call(self, method, value):
+        path = self._user_path()
+        if not path:
+            return False
+        return run(["busctl", "--system", "call", "org.freedesktop.Accounts", path, "org.freedesktop.Accounts.User",
+                    method, "s", value], timeout=90)[0] == 0
+
+    @Slot(str)
+    def setRealName(self, name):
+        name = " ".join(name.split())
+        if not name or any(c in name for c in ",:\n"):
+            self.message.emit("Nom invalide")
+            return
+        self._background("account", lambda: "Nom changé" if self._accounts_call("SetRealName", name)
+                         else "Changement refusé", "account")
+
+    @Slot(str)
+    def setAvatar(self, path):
+        if path and not os.path.isfile(path):
+            return
+        def work():
+            ok = self._accounts_call("SetIconFile", path)
+            # KDE lit aussi ~/.face.icon (écran de verrouillage, menu)
+            face = os.path.join(HOME, ".face.icon")
+            try:
+                if os.path.islink(face) or os.path.isfile(face):
+                    os.remove(face)
+                if path:
+                    shutil.copyfile(path, face)
+            except OSError:
+                pass
+            return ("Photo changée" if path else "Photo retirée") if ok or path == "" else "Photo enregistrée pour KDE seulement"
+        self._background("account", work, "account")
+
+    @Slot(str, str, str)
+    def changePassword(self, current, new, confirm):
+        if not current or not new:
+            self.message.emit("Remplis les trois champs")
+            return
+        if new != confirm:
+            self.message.emit("Les deux nouveaux mots de passe sont différents")
+            return
+        self._background("account", lambda: change_password(current, new), "account")
 
     @Property("QVariantMap", notify=stateChanged)
     def style(self):

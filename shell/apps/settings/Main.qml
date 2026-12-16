@@ -31,6 +31,7 @@ Window {
     property string current: settings.startSection
     readonly property var st: settings.state[current] || ({})
     readonly property string currentLabel: {
+        if (current === "account") return "Compte";
         for (const s of settings.sections) if (s.id === current) return s.label;
         return "";
     }
@@ -87,7 +88,10 @@ Window {
             }
 
             Column {
-                anchors.fill: parent
+                id: sideTop
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
                 anchors.topMargin: 16
                 anchors.leftMargin: 14
                 anchors.rightMargin: 14
@@ -138,7 +142,9 @@ Window {
                     width: parent.width
                     height: 60
                     radius: 16
-                    color: accountArea.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.05)
+                    color: win.current === "account" ? Qt.rgba(1, 1, 1, 0.1) : (accountArea.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.05))
+                    border.width: win.current === "account" ? 1 : 0
+                    border.color: Qt.rgba(1, 1, 1, 0.14)
                     Rectangle {
                         id: avatar
                         x: 10
@@ -149,12 +155,14 @@ Window {
                         color: win.ink
                         Text {
                             anchors.centerIn: parent
+                            visible: !settings.account.icon
                             text: (settings.account.name || "?").charAt(0).toUpperCase()
                             color: "#0C0C0C"
                             font.family: win.doto
                             font.weight: Font.Black
                             font.pixelSize: 18
                         }
+                        RoundPhoto { anchors.fill: parent; source: settings.account.icon }
                     }
                     Column {
                         anchors.left: avatar.right
@@ -163,13 +171,35 @@ Window {
                         Text { text: settings.account.name; color: win.ink; font.family: win.grotesk; font.pixelSize: 14; font.weight: Font.DemiBold }
                         Text { text: "Compte local"; color: win.dim; font.family: win.grotesk; font.pixelSize: 12 }
                     }
-                    MouseArea { id: accountArea; anchors.fill: parent; hoverEnabled: true; onClicked: settings.openTool("users") }
+                    MouseArea { id: accountArea; anchors.fill: parent; hoverEnabled: true; onClicked: win.show("account") }
                 }
 
-                // Sections
+            }
+
+            // Liste des sections : défile à la molette, avec une barre de défilement
+            Flickable {
+                id: navFlick
+                objectName: "navFlick"
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: sideTop.bottom
+                anchors.bottom: parent.bottom
+                anchors.topMargin: 14
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                anchors.bottomMargin: 10
+                contentHeight: navList.height
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                WheelScroll { flick: navFlick }
+                ScrollBar.vertical: ScrollBar {
+                    policy: navFlick.contentHeight > navFlick.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                    contentItem: Rectangle { implicitWidth: 3; radius: 1.5; color: Qt.rgba(1, 1, 1, 0.22) }
+                }
+
                 Column {
                     id: navList
-                    width: parent.width
+                    width: navFlick.width
                     spacing: 2
                     readonly property string q: search.text.toLowerCase().trim()
                     readonly property string firstMatch: {
@@ -222,6 +252,7 @@ Window {
             contentHeight: page.height + 60
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+            WheelScroll { flick: panel }
             ScrollBar.vertical: ScrollBar { contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.2) } }
 
             MouseArea { // déplacer la fenêtre par le haut du panneau
@@ -268,7 +299,8 @@ Window {
                     sourceComponent: ({
                         wifi: wifiPage, bluetooth: btPage, devices: devicesPage, display: displayPage,
                         sound: soundPage, wallpaper: wallpaperPage, appearance: appearancePage, dock: dockPage,
-                        notifications: notifPage, battery: batteryPage, privacy: privacyPage, system: systemPage
+                        notifications: notifPage, battery: batteryPage, privacy: privacyPage, system: systemPage,
+                        account: accountPage
                     })[win.current]
                 }
             }
@@ -903,7 +935,179 @@ Window {
         }
     }
 
+    Component {
+        id: accountPage
+        Column {
+            spacing: 18
+            readonly property var s: win.st
+            Card {
+                Item {
+                    width: parent.width
+                    height: 124
+                    Rectangle {
+                        id: bigAvatar
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 88
+                        height: 88
+                        radius: 44
+                        color: win.ink
+                        Text {
+                            anchors.centerIn: parent
+                            visible: !settings.account.icon
+                            text: (settings.account.name || "?").charAt(0).toUpperCase()
+                            color: "#0C0C0C"
+                            font.family: win.doto
+                            font.weight: Font.Black
+                            font.pixelSize: 40
+                        }
+                        RoundPhoto { anchors.fill: parent; source: settings.account.icon }
+                    }
+                    Column {
+                        anchors.left: bigAvatar.right
+                        anchors.leftMargin: 20
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 4
+                        Text { text: settings.account.name; color: win.ink; font.family: win.doto; font.weight: Font.Black; font.pixelSize: 28; renderType: Text.QtRendering }
+                        Text { text: "Compte local · " + (s.admin ? "Administrateur" : "Standard"); color: win.dim; font.family: win.grotesk; font.pixelSize: 13 }
+                        Text { text: (s.login || "") + " · " + (s.home || ""); color: "#6E6E6E"; font.family: win.grotesk; font.pixelSize: 12 }
+                    }
+                }
+            }
+            Card {
+                header: "PROFIL"
+                Row2 {
+                    label: "Nom affiché"
+                    hint: "Sur l'écran de verrouillage et dans les Réglages"
+                    Field { id: nameField; width: 200; placeholder: settings.account.name; onAccepted: settings.setRealName(text) }
+                    Pill { text: "Enregistrer"; primary: true; onClicked: settings.setRealName(nameField.text) }
+                }
+                Row2 {
+                    label: "Photo"
+                    hint: "Choisis une image de ton dossier Images, ou garde l'initiale"
+                    last: true
+                    Pill { text: "Initiale"; onClicked: settings.setAvatar("") }
+                }
+                Flow {
+                    width: parent.width
+                    spacing: 12
+                    bottomPadding: 14
+                    Repeater {
+                        model: s.photos || []
+                        delegate: Item {
+                            id: ph
+                            required property string modelData
+                            width: 64
+                            height: 64
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 32
+                                color: "#1E1E1E"
+                                border.width: settings.account.icon !== "" && ph.modelData === settings.account.icon ? 2 : 0
+                                border.color: win.ink
+                            }
+                            RoundPhoto { anchors.fill: parent; anchors.margins: 3; source: ph.modelData; thumb: true }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: settings.setAvatar(ph.modelData) }
+                        }
+                    }
+                }
+                Hint { visible: (s.photos || []).length === 0; bottomPadding: 14; text: "Aucune image dans le dossier Images." }
+            }
+            Card {
+                header: "MOT DE PASSE"
+                Row2 {
+                    label: "Mot de passe actuel"
+                    Field { id: pwCurrent; width: 240; placeholder: "Mot de passe actuel"; secret: true }
+                }
+                Row2 {
+                    label: "Nouveau mot de passe"
+                    hint: "Au moins 8 caractères, avec des chiffres ou des symboles"
+                    Field { id: pwNew; width: 240; placeholder: "Nouveau mot de passe"; secret: true }
+                }
+                Row2 {
+                    label: "Confirmer"
+                    last: true
+                    Field { id: pwConfirm; width: 240; placeholder: "Retape le nouveau mot de passe"; secret: true; onAccepted: pwGo.clicked() }
+                    Pill {
+                        id: pwGo
+                        text: "Changer"
+                        primary: true
+                        onClicked: {
+                            settings.changePassword(pwCurrent.text, pwNew.text, pwConfirm.text);
+                            pwCurrent.text = ""; pwNew.text = ""; pwConfirm.text = "";
+                        }
+                    }
+                }
+            }
+            Card {
+                Row2 {
+                    label: "Autres comptes et options avancées"
+                    hint: "Ajouter un utilisateur, connexion automatique…"
+                    last: true
+                    Pill { text: "Ouvrir"; onClicked: settings.openTool("users") }
+                }
+            }
+            Hint { visible: s.accounts === false; text: "Le service des comptes (AccountsService) est indisponible : le nom et la photo ne peuvent pas être changés ici." }
+        }
+    }
+
     // ============================= Petits composants ================================
+
+    // Défilement à la molette, cran par cran, jusqu'au bout de la liste (à placer dans un Flickable)
+    component WheelScroll: WheelHandler {
+        id: wh
+        required property Flickable flick
+        target: null
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: event => {
+            if (!flick) return;
+            const dy = event.pixelDelta.y !== 0 ? event.pixelDelta.y : event.angleDelta.y / 120 * 60;
+            const maxY = Math.max(0, flick.contentHeight - flick.height);
+            flick.contentY = Math.max(0, Math.min(maxY, flick.contentY - dy));
+            event.accepted = true;
+        }
+    }
+
+    // Photo ronde (photo de profil) : dessinée dans un cercle, recadrée au centre
+    component RoundPhoto: Item {
+        id: rp
+        property string source: ""
+        property bool thumb: false
+        readonly property string url: source !== "" ? "file://" + source.split("/").map(encodeURIComponent).join("/") : ""
+        visible: url !== "" && probe.status === Image.Ready
+        // Sert seulement à connaître la taille de l'image (pour la recadrer en carré)
+        Image { id: probe; visible: false; source: rp.url; asynchronous: rp.thumb; cache: false }
+        Canvas {
+            id: canvas
+            anchors.fill: parent
+            property string loaded: ""
+            onWidthChanged: requestPaint()
+            Connections {
+                target: probe
+                function onStatusChanged() {
+                    if (probe.status === Image.Ready) {
+                        if (canvas.loaded !== "") canvas.unloadImage(canvas.loaded);
+                        canvas.loaded = rp.url;
+                        canvas.loadImage(rp.url);
+                    }
+                }
+            }
+            onImageLoaded: requestPaint()
+            onPaint: {
+                const ctx = getContext("2d");
+                ctx.reset();
+                if (loaded === "" || !isImageLoaded(loaded)) return;
+                const iw = probe.implicitWidth, ih = probe.implicitHeight;
+                const side = Math.min(iw, ih);
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(width / 2, height / 2, width / 2, 0, 2 * Math.PI);
+                ctx.closePath();
+                ctx.clip();
+                ctx.drawImage(loaded, (iw - side) / 2, (ih - side) / 2, side, side, 0, 0, width, height);
+                ctx.restore();
+            }
+        }
+    }
 
     component Card: Rectangle {
         id: card
