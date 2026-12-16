@@ -40,6 +40,8 @@ TARGETS = [
     ("apps/settings", os.path.join(STATE, "apps", "settings")),
     # Thème Kvantum (menus et fenêtres KDE) : l'accent rouge y est aussi remplacé
     ("kvantum", os.path.join(CONF, "Kvantum", "NothOS")),
+    # Icônes Noth OS : le point rouge prend aussi l'accent
+    ("icons", os.path.join(DATA, "icons", "NothOS")),
 ]
 PATCHED_EXT = (".qml", ".svg", ".kvconfig")
 GLASS_RE = re.compile(r"(40 / 255, 40 / 255, 40 / 255, )0\.40?\)")
@@ -190,7 +192,12 @@ def apply(restart=True, style=None):
                 if patch_tree(os.path.join(BUILD, name), os.path.join(DATA, "plasma", "plasmoids", name), style, name):
                     widgets_changed = True
     for src, dst in TARGETS:
-        patch_tree(os.path.join(BUILD, src), dst, style, src)
+        if patch_tree(os.path.join(BUILD, src), dst, style, src) and src == "icons":
+            # Les applis gardent les icônes en cache : on le vide pour qu'elles prennent le nouvel accent
+            try:
+                os.remove(os.path.join(HOME, ".cache", "icon-cache.kcache"))
+            except OSError:
+                pass
     apply_theme(style)
     if widgets_changed and restart:
         restart_shell()

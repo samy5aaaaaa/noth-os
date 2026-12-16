@@ -111,6 +111,31 @@ PlasmoidItem {
             return { bg: root.glassBg, fg: "#F2F2F2", border: true, d: "M4 8h3l2-3h6l2 3h3v11H4zM8.5 13a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0" };
         if (has("discover"))
             return { bg: root.glassBg, fg: "#F2F2F2", border: true, d: "M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2" };
+        // Même dessin que leur icône Noth OS (tools/gen_icons.py)
+        if (has("gwenview") || has("image") || has("photo"))
+            return { bg: root.glassBg, fg: "#F2F2F2", border: true, d: "M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17" };
+        if (has("filelight"))
+            return { bg: root.glassBg, fg: "#F2F2F2", border: true, d: "M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M12 4v8l6.5 4.5" };
+        if (id === "ark" || has("org.kde.ark") || has("archiv"))
+            return { bg: root.glassBg, fg: "#F2F2F2", border: true, d: "M4 8h16v12H4zM3 4h18v4H3zM10 12h4" };
+        if (has("okular") || has("pdf"))
+            return { bg: "#F2F2F2", fg: "#0C0C0C", border: false, d: "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 8h6M9 12h6M9 16h3" };
+        if (has("spectacle") || has("screenshot"))
+            return { bg: root.glassBg, fg: "#F2F2F2", border: true, d: "M7 3v14h14M3 7h14v14" };
+        if (has("kcalc") || has("calculator") || has("kalk"))
+            return { bg: root.glassBg, fg: "#F2F2F2", border: true, d: "M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01" };
+        if (has("kdeconnect"))
+            return { bg: root.glassBg, fg: "#F2F2F2", border: true, d: "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2" };
+        if (has("systemmonitor") || has("ksysguard") || has("system-monitor"))
+            return { bg: root.glassBg, fg: "#F2F2F2", border: true, d: "M3 12h4l3-7 4 14 3-7h4" };
+        if (has("kinfocenter"))
+            return { bg: root.glassBg, fg: "#F2F2F2", border: true, d: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 11v6" };
+        if (has("khelpcenter") || has("help"))
+            return { bg: root.glassBg, fg: "#F2F2F2", border: true, d: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7" };
+        if (has("dragon") || has("haruna") || has("vlc") || has("video"))
+            return { bg: root.glassBg, fg: "#F2F2F2", border: true, d: "M3 6h13v12H3zM16 10l5-3v10l-5-3" };
+        if (has("partitionmanager") || has("disks"))
+            return { bg: root.glassBg, fg: "#F2F2F2", border: true, d: "M3 13l2.5-8h13L21 13v6H3zM3 13h18" };
         return null;
     }
 

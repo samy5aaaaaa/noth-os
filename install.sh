@@ -188,17 +188,44 @@ for d in actions/16 actions/22 actions/24 actions/symbolic; do
     mkdir -p "$ICONS/$d"
     cp -f "$REPO/theme/icon-theme/empty.svg" "$ICONS/$d/arrow-down-symbolic.svg"
 done
+# Icônes Noth OS (tools/gen_icons.py) : applis en tuiles comme le dock, dossiers, appareils et
+# préférences au trait avec un point rouge, à la place des icônes en couleur de Fedora / Breeze
+NOTH_DIRS=""
+for ctx in apps places devices mimetypes preferences; do
+    if [ -d "$REPO/theme/icon-theme/NothOS/$ctx/scalable" ]; then
+        mkdir -p "$ICONS/$ctx"
+        cp -r "$REPO/theme/icon-theme/NothOS/$ctx/scalable" "$ICONS/$ctx/scalable"
+        NOTH_DIRS="$NOTH_DIRS,$ctx/scalable"
+    fi
+done
+# Applis en petite taille (menus) : le dessin seul, sans tuile
+for size in 16 22; do
+    if [ -d "$REPO/theme/icon-theme/NothOS/apps/$size" ]; then
+        cp -r "$REPO/theme/icon-theme/NothOS/apps/$size" "$ICONS/apps/$size"
+        NOTH_DIRS="$NOTH_DIRS,apps/$size"
+    fi
+done
 {
     printf '[Icon Theme]\nName=Noth OS\nComment=Icones de Noth OS (herite de %s)\n' "$CURRENT_ICONS"
     printf 'Inherits=%s,breeze,hicolor\n' "$CURRENT_ICONS"
-    printf 'Directories=actions/16,actions/22,actions/24,actions/symbolic\n\n'
+    printf 'Directories=actions/16,actions/22,actions/24,actions/symbolic%s\n\n' "$NOTH_DIRS"
+    for d in ${NOTH_DIRS//,/ }; do
+        case "$d" in
+            apps/16|apps/22) printf '[%s]\nSize=%s\nContext=Applications\nType=Fixed\n\n' "$d" "${d#apps/}"; continue ;;
+        esac
+        case "${d%%/*}" in
+            apps) c=Applications ;; places) c=Places ;; devices) c=Devices ;; mimetypes) c=MimeTypes ;; *) c=Preferences ;;
+        esac
+        printf '[%s]\nSize=48\nMinSize=8\nMaxSize=512\nContext=%s\nType=Scalable\n\n' "$d" "$c"
+    done
     printf '[actions/16]\nSize=16\nContext=Actions\nType=Fixed\n\n'
     printf '[actions/22]\nSize=22\nContext=Actions\nType=Fixed\n\n'
     printf '[actions/24]\nSize=24\nContext=Actions\nType=Fixed\n\n'
     printf '[actions/symbolic]\nSize=16\nMinSize=8\nMaxSize=512\nContext=Actions\nType=Scalable\n'
 } > "$ICONS/index.theme"
 kwriteconfig6 --file kdeglobals --group Icons --key Theme NothOS
-info "Icônes de ton thème ($CURRENT_ICONS), flèche de la zone de notification masquée."
+rm -f "$HOME/.cache/icon-cache.kcache"   # les applis relisent les icônes
+info "Icônes Noth OS : applis, dossiers, appareils et réglages ; le reste vient de $CURRENT_ICONS."
 
 # --- Fond d'écran ------------------------------------------------------------
 step "Fond d'écran à points"
@@ -408,8 +435,9 @@ rm -rf "$BUILD/lockscreen" "$BUILD/apps/files" "$BUILD/apps/settings"
 cp -r "$REPO/theme/lockscreen/org.nothos.desktop" "$BUILD/lockscreen"
 cp -r "$REPO/shell/apps/files" "$BUILD/apps/files"
 cp -r "$REPO/shell/apps/settings" "$BUILD/apps/settings"
-rm -rf "$BUILD/kvantum"
+rm -rf "$BUILD/kvantum" "$BUILD/icons"
 cp -r "$REPO/theme/kvantum/NothOS" "$BUILD/kvantum"
+cp -r "$REPO/theme/icon-theme/NothOS" "$BUILD/icons"
 rm -rf "$APPS/settings"
 cp -r "$REPO/shell/apps/settings" "$APPS/settings"
 # Fichiers de disposition du bureau (Réglages → « Widgets du bureau »)

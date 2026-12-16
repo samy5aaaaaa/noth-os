@@ -194,3 +194,14 @@ Le style Kvantum est cherché sous tout nom contenant « kvantum » dans les dos
 ## v0.9.7 — Kvantum bien détecté
 
 `find … | grep -q .` échouait sous `set -o pipefail` : `find` sort en erreur quand un des dossiers cherchés manque (`/usr/lib/qt6` sur Fedora), même s'il a trouvé le fichier. La détection utilise maintenant `compgen -G` dossier par dossier.
+
+## v0.9.8 — Icônes Noth OS à la place des icônes en couleur
+
+Les menus (clic droit sur le bureau, « Ouvrir avec » de Konsole, Dolphin…) montraient les icônes en couleur de Fedora / Breeze : dossiers bleus, logos d'applis, « Bureau et fond d'écran », « Configuration d'affichage ».
+
+- `tools/gen_icons.py` génère `theme/icon-theme/NothOS` (356 fichiers SVG, grille de 24 px) avec les mêmes dessins que le dock.
+  - Applis : tuile arrondie comme le dock en grande taille (`apps/scalable`), dessin au trait seul en 16 et 22 px pour les menus (`apps/16`, `apps/22`).
+  - Dossiers (avec un petit dessin pour Documents, Téléchargements, Musique…), appareils et préférences : trait de la couleur du texte (feuille de style `current-color-scheme` de KDE, donc juste en clair comme en sombre) et un point rouge.
+- `install.sh` les ajoute au thème d'icônes NothOS (le reste vient toujours du thème hérité) et vide le cache d'icônes. `noth-style` passe le point rouge à l'accent choisi.
+- Le dock connaît les mêmes applis (Gwenview, Filelight, Ark, Okular, Spectacle, KCalc, KDE Connect…) pour ne pas mettre une tuile dans une tuile.
+- Vérifié : planche d'icônes, et menus rendus avec Kvantum.
