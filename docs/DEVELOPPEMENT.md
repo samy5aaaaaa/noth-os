@@ -255,3 +255,30 @@ KDE ne lance que les `.desktop` rangés dans un dossier d'applications. Celui de
 
 - L'entrée est maintenant `~/.local/share/applications/org.nothos.noth-launcher.desktop` (`kbuildsycoca6` lancé ensuite). Elle porte un nouveau nom pour que KDE ne réutilise pas l'ancienne entrée gardée en mémoire.
 - `noth-shortcut.py` retire les touches de l'ancienne entrée et la désenregistre (`unregister`). Elle reste cachée dans le lanceur Noth OS.
+
+## v0.11 — Appareil photo
+
+Maquette « 09 · Appareil photo », dans `shell/apps/camera` (Python + PySide6 + QtMultimedia + QML). L'appli remplace Kamoso dans le dock : épinglage migré par `install.sh` pour un dock déjà en place, nouveau défaut dans `main.xml`. Paquet ajouté : `qt6-qtmultimedia`.
+
+**Fonctions :**
+- **Viseur :**
+  - en miroir ; les fichiers enregistrés sont dans le sens réel ;
+  - grille des tiers, carré de mise au point rouge qui se place au clic ;
+  - infos « 720P · 30 IPS · CAMÉRA DU PC » lues sur le format choisi ;
+  - format de la caméra : meilleure définition jusqu'à 1080p, en préférant 24 images/s ou plus.
+- **Photo :** l'image affichée au moment du déclic (`QVideoSink`), en JPEG qualité 92, dans `~/Images/Appareil photo`.
+- **Portrait :**
+  - aperçu : cadre 4:5 et fond flouté en direct (`MultiEffect`, masque radial dessiné par un `Canvas` placé sous l'image, parce qu'un Canvas caché ne se dessine pas) ;
+  - photo : recadrage 4:5, flou du fond (réduction/agrandissement lissés), sujet net en ovale fondu, léger vignettage.
+- **Vidéo :** `QMediaRecorder` avec le premier format que la machine sait encoder (MP4/H.264, WebM/VP9, WebM/VP8, MKV…), son du micro s'il y en a un, dans `~/Vidéos/Appareil photo`. Durée affichée, déclencheur en carré rouge.
+- **Flash :** l'écran devient blanc 0,26 s pendant la prise. **Minuteur :** 3 s, 10 s ou désactivé, compte à rebours en Doto aux points ronds (`font.variableAxes: { "ROND": 100 }`). Un second appui annule.
+- **Téléphone :** les appareils KDE Connect joignables sont proposés en bas. Le déclencheur lance `kdeconnect-cli -d <id> --photo <fichier>`, puis l'appli attend la photo (2 min au plus). Seul le mode Photo est possible.
+- **Galerie :** nombre de photos et vidéos, dernière prise en fond. Un clic ouvre le dossier dans Fichiers.
+- **Sans caméra :** message clair, avec la marche à suivre pour connecter une webcam dans VMware. Les caméras branchées ensuite sont détectées (`videoInputsChanged`).
+
+**Tests** (Xvfb + OpenGL, caméra de test `NOTH_CAMERA_TEST=1` qui envoie des images de synthèse par `QVideoFrameInput` ; scénario `NOTH_CAMERA_SCRIPT`) :
+- photo 1280×720, photo avec flash, minuteur 3 s, portrait 576×720 (4:5) ;
+- vidéo MP4 1280×720 de 2,7 s vérifiée avec `ffprobe`, compteur de galerie ;
+- téléphone simulé (faux `kdeconnect-cli`), cas sans caméra ;
+- choix du format de la webcam, démarrage d'une caméra sans appareil ;
+- migration du dock, étape d'installation et lanceur `noth-camera`.

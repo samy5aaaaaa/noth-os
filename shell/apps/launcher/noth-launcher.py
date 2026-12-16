@@ -99,7 +99,7 @@ NOTH_APPS = [
     ("firefox", "Navigateur", "globe", "glass"),
     ("org.kde.elisa", "Musique", "music", "accent"),
     ("org.kde.kwrite", "Notes", "notes", "glass"),
-    ("org.kde.kamoso", "Appareil photo", "camera", "glass"),
+    ("org.nothos.camera", "Appareil photo", "camera", "glass"),
     ("org.kde.konsole", "Terminal", "terminal", "dark"),
     ("org.kde.discover", "Logithèque", "bag", "glass"),
     ("org.kde.gwenview", "Photos", "image", "glass"),

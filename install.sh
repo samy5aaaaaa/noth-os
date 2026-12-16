@@ -40,6 +40,10 @@ UPDATE=0
 [ -f "$STATE/installed" ] && UPDATE=1
 APPLETSRC="$CONF/plasma-org.kde.plasma.desktop-appletsrc"
 has_widget() { [ -f "$APPLETSRC" ] && grep -q "^plugin=$1\$" "$APPLETSRC"; }
+shell_js_text() {   # script de Plasma passé en texte
+    gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
+        --method org.kde.PlasmaShell.evaluateScript "$1" >/dev/null 2>&1
+}
 
 # --- Affichage ---------------------------------------------------------------
 RED=$'\e[38;2;227;36;43m'; DIM=$'\e[90m'; BOLD=$'\e[1m'; RST=$'\e[0m'
@@ -88,9 +92,9 @@ fi
 step "Paquets"
 if [ "$USE_DNF" -eq 1 ]; then
     # fastfetch : terminal ; kde-connect : téléphone ; brightnessctl : luminosité ;
-    # elisa-player, kwrite, kamoso : Musique, Notes et Appareil photo du dock
+    # elisa-player, kwrite : Musique et Notes du dock ; qt6-qtmultimedia : caméra de l'appli Appareil photo
     # kvantum : moteur de thème Qt (dépôts officiels Fedora) pour les menus et fenêtres KDE à la charte
-    PKGS=(fastfetch kde-connect brightnessctl elisa-player kwrite kamoso python3-pyside6 kvantum)
+    PKGS=(fastfetch kde-connect brightnessctl elisa-player kwrite python3-pyside6 qt6-qtmultimedia kvantum)
     TODO=()
     for p in "${PKGS[@]}"; do
         rpm -q "$p" >/dev/null 2>&1 || TODO+=("$p")
@@ -474,6 +478,43 @@ Keywords=réglages;paramètres;préférences;wifi;bluetooth;son;écran;fond;thè
 EOF
 update-desktop-database "$DATA/applications" >/dev/null 2>&1 || true
 
+# --- Appareil photo -------------------------------------------------------------
+step "Appli Appareil photo"
+rm -rf "$APPS/camera"
+cp -r "$REPO/shell/apps/camera" "$APPS/camera"
+cat > "$HOME/.local/bin/noth-camera" <<EOF
+#!/bin/sh
+# Noth OS — Appareil photo (caméra du PC ou téléphone via KDE Connect)
+if python3 -c "import PySide6.QtQuick, PySide6.QtMultimedia" 2>/dev/null; then
+    exec python3 "$APPS/camera/noth-camera.py" "\$@"
+elif command -v kamoso >/dev/null 2>&1; then
+    exec kamoso "\$@"
+else
+    notify-send -a "Appareil photo" "Appareil photo" "Il manque le module caméra de Qt : sudo dnf install qt6-qtmultimedia python3-pyside6"
+fi
+EOF
+chmod +x "$HOME/.local/bin/noth-camera"
+cat > "$DATA/applications/org.nothos.camera.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Appareil photo
+GenericName=Photos et vidéos
+Comment=Photos, vidéos et portraits avec la caméra du PC ou du téléphone
+Exec=$HOME/.local/bin/noth-camera
+Icon=camera-photo
+Terminal=false
+Categories=AudioVideo;Video;Graphics;Photography;
+Keywords=caméra;webcam;photo;vidéo;selfie;portrait;
+StartupWMClass=org.nothos.camera
+StartupNotify=true
+EOF
+update-desktop-database "$DATA/applications" >/dev/null 2>&1 || true
+if python3 -c "import PySide6.QtMultimedia" 2>/dev/null; then
+    info "Appareil photo installé (photos : ~/Images/Appareil photo, vidéos : ~/Vidéos/Appareil photo)."
+else
+    warn "Module caméra de Qt absent : relance sans --no-dnf (paquet qt6-qtmultimedia)."
+fi
+
 # --- Lanceur (façon Spotlight) -------------------------------------------------
 step "Lanceur"
 rm -rf "$APPS/launcher"
@@ -547,6 +588,15 @@ info "Appli Réglages installée (dock, menu du logo)."
 LAYOUT_DONE=0
 if [ "$USE_LAYOUT" -eq 1 ] && [ "$RESET_LAYOUT" -eq 0 ] && [ "$UPDATE" -eq 1 ] && has_widget org.nothos.dock; then
     step "Barre du haut et dock"
+    # L'appareil photo épinglé (Kamoso) devient celui de Noth OS ; le reste du dock ne bouge pas
+    shell_js_text 'panels().forEach(function (p) { p.widgets("org.nothos.dock").forEach(function (w) {
+        w.currentConfigGroup = ["General"];
+        var l = w.readConfig("launchers", "");
+        var s = (typeof l === "string") ? l : l.join(",");
+        if (s.indexOf("org.kde.kamoso.desktop") >= 0) {
+            w.writeConfig("launchers", s.split("org.kde.kamoso.desktop").join("org.nothos.camera.desktop").split(","));
+        }
+    }); });' || true
     info "Mise à jour : barre du haut et dock gardés avec tes réglages (bash install.sh --reset-layout pour les refaire)."
 elif [ "$USE_LAYOUT" -eq 1 ]; then
     step "Barre du haut et dock"

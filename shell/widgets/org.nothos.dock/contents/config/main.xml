@@ -6,7 +6,7 @@
     <group name="General">
         <!-- Applications épinglées dans le dock (modifiable par clic droit > Épingler / Désépingler) -->
         <entry name="launchers" type="StringList">
-            <default>applications:org.nothos.files.desktop,preferred://browser,applications:org.kde.elisa.desktop,applications:org.kde.kwrite.desktop,applications:org.kde.kamoso.desktop,applications:org.kde.konsole.desktop,applications:org.nothos.settings.desktop</default>
+            <default>applications:org.nothos.files.desktop,preferred://browser,applications:org.kde.elisa.desktop,applications:org.kde.kwrite.desktop,applications:org.nothos.camera.desktop,applications:org.kde.konsole.desktop,applications:org.nothos.settings.desktop</default>
         </entry>
         <!-- Grossissement des icônes sous la souris -->
         <entry name="magnification" type="Bool">

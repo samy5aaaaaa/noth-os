@@ -46,6 +46,7 @@ kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.krunner
     --key _launch "Alt+Space	Alt+F2	Search" 2>/dev/null || true
 rm -rf "$DATA/aurorae/themes/NothOS" "$DATA/plasma/shells/org.nothos.desktop" "$DATA/noth-os/apps"
 rm -f "$HOME/.local/bin/noth-files" "$DATA/applications/org.nothos.files.desktop"
+rm -f "$HOME/.local/bin/noth-camera" "$DATA/applications/org.nothos.camera.desktop"
 rm -f "$HOME/.local/bin/noth-settings" "$HOME/.local/bin/noth-style" "$DATA/applications/org.nothos.settings.desktop"
 systemctl --user disable --now noth-theme-auto.timer >/dev/null 2>&1 || true
 rm -f "$CONF/systemd/user/noth-theme-auto.timer" "$CONF/systemd/user/noth-theme-auto.service"
