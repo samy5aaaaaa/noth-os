@@ -67,7 +67,7 @@ Window {
     Rectangle {
         id: frame
         anchors.fill: parent
-        radius: win.maximized ? 0 : 22
+        radius: win.maximized ? 0 : 18   // même rayon que toutes les fenêtres
         color: Qt.rgba(20 / 255, 20 / 255, 20 / 255, 0.94)
         border.width: win.maximized ? 0 : 1
         border.color: Qt.rgba(1, 1, 1, 0.12)

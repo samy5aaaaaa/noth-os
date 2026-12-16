@@ -1,38 +1,38 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="240" height="60" viewBox="0 0 240 60">
-  <g id="decoration-topleft" transform="translate(0,0)"><rect width="14" height="14" fill="none"/><path d="M0,14 V12 A12,12 0 0 1 12,0 H14 V14 Z" fill="#0E0E0E"/><path d="M0,14 V12 A12,12 0 0 1 12,0 H14 V1 H12 A11,11 0 0 0 1,12 V14 Z" fill="#FFFFFF" fill-opacity="0.1"/></g>
-  <g id="decoration-top" transform="translate(20,0)"><rect width="1" height="14" fill="#0E0E0E"/><rect width="1" height="1" fill="#FFFFFF" fill-opacity="0.1"/></g>
-  <g id="decoration-topright" transform="translate(30,0)"><rect width="14" height="14" fill="none"/><path d="M14,14 V12 A12,12 0 0 0 2,0 H0 V14 Z" fill="#0E0E0E"/><path d="M14,14 V12 A12,12 0 0 0 2,0 H0 V1 H2 A11,11 0 0 1 13,12 V14 Z" fill="#FFFFFF" fill-opacity="0.1"/></g>
-  <g id="decoration-left" transform="translate(0,30)"><rect width="14" height="1" fill="#0E0E0E"/><rect width="1" height="1" fill="#FFFFFF" fill-opacity="0.1"/></g>
-  <g id="decoration-center" transform="translate(20,30)"><rect width="1" height="1" fill="#0E0E0E"/></g>
-  <g id="decoration-right" transform="translate(30,30)"><rect width="14" height="1" fill="#0E0E0E"/><rect x="13" width="1" height="1" fill="#FFFFFF" fill-opacity="0.1"/></g>
-  <g id="decoration-bottomleft" transform="translate(0,40)"><rect width="14" height="14" fill="#0E0E0E"/><rect width="1" height="14" fill="#FFFFFF" fill-opacity="0.1"/><rect y="13" width="14" height="1" fill="#FFFFFF" fill-opacity="0.1"/></g>
-  <g id="decoration-bottom" transform="translate(20,40)"><rect width="1" height="14" fill="#0E0E0E"/><rect y="13" width="1" height="1" fill="#FFFFFF" fill-opacity="0.1"/></g>
-  <g id="decoration-bottomright" transform="translate(30,40)"><rect width="14" height="14" fill="#0E0E0E"/><rect x="13" width="1" height="14" fill="#FFFFFF" fill-opacity="0.1"/><rect y="13" width="14" height="1" fill="#FFFFFF" fill-opacity="0.1"/></g>
-  <g id="decoration-inactive-topleft" transform="translate(60,0)"><rect width="14" height="14" fill="none"/><path d="M0,14 V12 A12,12 0 0 1 12,0 H14 V14 Z" fill="#0E0E0E"/><path d="M0,14 V12 A12,12 0 0 1 12,0 H14 V1 H12 A11,11 0 0 0 1,12 V14 Z" fill="#FFFFFF" fill-opacity="0.06"/></g>
-  <g id="decoration-inactive-top" transform="translate(80,0)"><rect width="1" height="14" fill="#0E0E0E"/><rect width="1" height="1" fill="#FFFFFF" fill-opacity="0.06"/></g>
-  <g id="decoration-inactive-topright" transform="translate(90,0)"><rect width="14" height="14" fill="none"/><path d="M14,14 V12 A12,12 0 0 0 2,0 H0 V14 Z" fill="#0E0E0E"/><path d="M14,14 V12 A12,12 0 0 0 2,0 H0 V1 H2 A11,11 0 0 1 13,12 V14 Z" fill="#FFFFFF" fill-opacity="0.06"/></g>
-  <g id="decoration-inactive-left" transform="translate(60,30)"><rect width="14" height="1" fill="#0E0E0E"/><rect width="1" height="1" fill="#FFFFFF" fill-opacity="0.06"/></g>
-  <g id="decoration-inactive-center" transform="translate(80,30)"><rect width="1" height="1" fill="#0E0E0E"/></g>
-  <g id="decoration-inactive-right" transform="translate(90,30)"><rect width="14" height="1" fill="#0E0E0E"/><rect x="13" width="1" height="1" fill="#FFFFFF" fill-opacity="0.06"/></g>
-  <g id="decoration-inactive-bottomleft" transform="translate(60,40)"><rect width="14" height="14" fill="#0E0E0E"/><rect width="1" height="14" fill="#FFFFFF" fill-opacity="0.06"/><rect y="13" width="14" height="1" fill="#FFFFFF" fill-opacity="0.06"/></g>
-  <g id="decoration-inactive-bottom" transform="translate(80,40)"><rect width="1" height="14" fill="#0E0E0E"/><rect y="13" width="1" height="1" fill="#FFFFFF" fill-opacity="0.06"/></g>
-  <g id="decoration-inactive-bottomright" transform="translate(90,40)"><rect width="14" height="14" fill="#0E0E0E"/><rect x="13" width="1" height="14" fill="#FFFFFF" fill-opacity="0.06"/><rect y="13" width="14" height="1" fill="#FFFFFF" fill-opacity="0.06"/></g>
-  <g id="decoration-maximized-topleft" transform="translate(120,0)"><rect width="14" height="14" fill="#0E0E0E"/></g>
-  <g id="decoration-maximized-top" transform="translate(140,0)"><rect width="1" height="14" fill="#0E0E0E"/></g>
-  <g id="decoration-maximized-topright" transform="translate(150,0)"><rect width="14" height="14" fill="#0E0E0E"/></g>
-  <g id="decoration-maximized-left" transform="translate(120,30)"><rect width="14" height="1" fill="#0E0E0E"/></g>
-  <g id="decoration-maximized-center" transform="translate(140,30)"><rect width="1" height="1" fill="#0E0E0E"/></g>
-  <g id="decoration-maximized-right" transform="translate(150,30)"><rect width="14" height="1" fill="#0E0E0E"/></g>
-  <g id="decoration-maximized-bottomleft" transform="translate(120,40)"><rect width="14" height="14" fill="#0E0E0E"/></g>
-  <g id="decoration-maximized-bottom" transform="translate(140,40)"><rect width="1" height="14" fill="#0E0E0E"/></g>
-  <g id="decoration-maximized-bottomright" transform="translate(150,40)"><rect width="14" height="14" fill="#0E0E0E"/></g>
-  <g id="decoration-maximized-inactive-topleft" transform="translate(180,0)"><rect width="14" height="14" fill="#0E0E0E"/></g>
-  <g id="decoration-maximized-inactive-top" transform="translate(200,0)"><rect width="1" height="14" fill="#0E0E0E"/></g>
-  <g id="decoration-maximized-inactive-topright" transform="translate(210,0)"><rect width="14" height="14" fill="#0E0E0E"/></g>
-  <g id="decoration-maximized-inactive-left" transform="translate(180,30)"><rect width="14" height="1" fill="#0E0E0E"/></g>
-  <g id="decoration-maximized-inactive-center" transform="translate(200,30)"><rect width="1" height="1" fill="#0E0E0E"/></g>
-  <g id="decoration-maximized-inactive-right" transform="translate(210,30)"><rect width="14" height="1" fill="#0E0E0E"/></g>
-  <g id="decoration-maximized-inactive-bottomleft" transform="translate(180,40)"><rect width="14" height="14" fill="#0E0E0E"/></g>
-  <g id="decoration-maximized-inactive-bottom" transform="translate(200,40)"><rect width="1" height="14" fill="#0E0E0E"/></g>
-  <g id="decoration-maximized-inactive-bottomright" transform="translate(210,40)"><rect width="14" height="14" fill="#0E0E0E"/></g>
+  <g id="decoration-topleft" transform="translate(0,0)"><rect width="20" height="20" fill="none"/><path d="M0,20 V18 A18,18 0 0 1 18,0 H20 V20 Z" fill="#0E0E0E"/><path d="M0,20 V18 A18,18 0 0 1 18,0 H20 V1 H18 A17,17 0 0 0 1,18 V20 Z" fill="#FFFFFF" fill-opacity="0.1"/></g>
+  <g id="decoration-top" transform="translate(24,0)"><rect width="1" height="20" fill="#0E0E0E"/><rect width="1" height="1" fill="#FFFFFF" fill-opacity="0.1"/></g>
+  <g id="decoration-topright" transform="translate(30,0)"><rect width="20" height="20" fill="none"/><path d="M20,20 V18 A18,18 0 0 0 2,0 H0 V20 Z" fill="#0E0E0E"/><path d="M20,20 V18 A18,18 0 0 0 2,0 H0 V1 H2 A17,17 0 0 1 19,18 V20 Z" fill="#FFFFFF" fill-opacity="0.1"/></g>
+  <g id="decoration-left" transform="translate(0,24)"><rect width="20" height="1" fill="#0E0E0E"/><rect width="1" height="1" fill="#FFFFFF" fill-opacity="0.1"/></g>
+  <g id="decoration-center" transform="translate(24,24)"><rect width="1" height="1" fill="#0E0E0E"/></g>
+  <g id="decoration-right" transform="translate(30,24)"><rect width="20" height="1" fill="#0E0E0E"/><rect x="19" width="1" height="1" fill="#FFFFFF" fill-opacity="0.1"/></g>
+  <g id="decoration-bottomleft" transform="translate(0,30)"><rect width="20" height="20" fill="#0E0E0E"/><rect width="1" height="20" fill="#FFFFFF" fill-opacity="0.1"/><rect y="19" width="20" height="1" fill="#FFFFFF" fill-opacity="0.1"/></g>
+  <g id="decoration-bottom" transform="translate(24,30)"><rect width="1" height="20" fill="#0E0E0E"/><rect y="19" width="1" height="1" fill="#FFFFFF" fill-opacity="0.1"/></g>
+  <g id="decoration-bottomright" transform="translate(30,30)"><rect width="20" height="20" fill="#0E0E0E"/><rect x="19" width="1" height="20" fill="#FFFFFF" fill-opacity="0.1"/><rect y="19" width="20" height="1" fill="#FFFFFF" fill-opacity="0.1"/></g>
+  <g id="decoration-inactive-topleft" transform="translate(60,0)"><rect width="20" height="20" fill="none"/><path d="M0,20 V18 A18,18 0 0 1 18,0 H20 V20 Z" fill="#0E0E0E"/><path d="M0,20 V18 A18,18 0 0 1 18,0 H20 V1 H18 A17,17 0 0 0 1,18 V20 Z" fill="#FFFFFF" fill-opacity="0.06"/></g>
+  <g id="decoration-inactive-top" transform="translate(84,0)"><rect width="1" height="20" fill="#0E0E0E"/><rect width="1" height="1" fill="#FFFFFF" fill-opacity="0.06"/></g>
+  <g id="decoration-inactive-topright" transform="translate(90,0)"><rect width="20" height="20" fill="none"/><path d="M20,20 V18 A18,18 0 0 0 2,0 H0 V20 Z" fill="#0E0E0E"/><path d="M20,20 V18 A18,18 0 0 0 2,0 H0 V1 H2 A17,17 0 0 1 19,18 V20 Z" fill="#FFFFFF" fill-opacity="0.06"/></g>
+  <g id="decoration-inactive-left" transform="translate(60,24)"><rect width="20" height="1" fill="#0E0E0E"/><rect width="1" height="1" fill="#FFFFFF" fill-opacity="0.06"/></g>
+  <g id="decoration-inactive-center" transform="translate(84,24)"><rect width="1" height="1" fill="#0E0E0E"/></g>
+  <g id="decoration-inactive-right" transform="translate(90,24)"><rect width="20" height="1" fill="#0E0E0E"/><rect x="19" width="1" height="1" fill="#FFFFFF" fill-opacity="0.06"/></g>
+  <g id="decoration-inactive-bottomleft" transform="translate(60,30)"><rect width="20" height="20" fill="#0E0E0E"/><rect width="1" height="20" fill="#FFFFFF" fill-opacity="0.06"/><rect y="19" width="20" height="1" fill="#FFFFFF" fill-opacity="0.06"/></g>
+  <g id="decoration-inactive-bottom" transform="translate(84,30)"><rect width="1" height="20" fill="#0E0E0E"/><rect y="19" width="1" height="1" fill="#FFFFFF" fill-opacity="0.06"/></g>
+  <g id="decoration-inactive-bottomright" transform="translate(90,30)"><rect width="20" height="20" fill="#0E0E0E"/><rect x="19" width="1" height="20" fill="#FFFFFF" fill-opacity="0.06"/><rect y="19" width="20" height="1" fill="#FFFFFF" fill-opacity="0.06"/></g>
+  <g id="decoration-maximized-topleft" transform="translate(120,0)"><rect width="20" height="20" fill="#0E0E0E"/></g>
+  <g id="decoration-maximized-top" transform="translate(144,0)"><rect width="1" height="20" fill="#0E0E0E"/></g>
+  <g id="decoration-maximized-topright" transform="translate(150,0)"><rect width="20" height="20" fill="#0E0E0E"/></g>
+  <g id="decoration-maximized-left" transform="translate(120,24)"><rect width="20" height="1" fill="#0E0E0E"/></g>
+  <g id="decoration-maximized-center" transform="translate(144,24)"><rect width="1" height="1" fill="#0E0E0E"/></g>
+  <g id="decoration-maximized-right" transform="translate(150,24)"><rect width="20" height="1" fill="#0E0E0E"/></g>
+  <g id="decoration-maximized-bottomleft" transform="translate(120,30)"><rect width="20" height="20" fill="#0E0E0E"/></g>
+  <g id="decoration-maximized-bottom" transform="translate(144,30)"><rect width="1" height="20" fill="#0E0E0E"/></g>
+  <g id="decoration-maximized-bottomright" transform="translate(150,30)"><rect width="20" height="20" fill="#0E0E0E"/></g>
+  <g id="decoration-maximized-inactive-topleft" transform="translate(180,0)"><rect width="20" height="20" fill="#0E0E0E"/></g>
+  <g id="decoration-maximized-inactive-top" transform="translate(204,0)"><rect width="1" height="20" fill="#0E0E0E"/></g>
+  <g id="decoration-maximized-inactive-topright" transform="translate(210,0)"><rect width="20" height="20" fill="#0E0E0E"/></g>
+  <g id="decoration-maximized-inactive-left" transform="translate(180,24)"><rect width="20" height="1" fill="#0E0E0E"/></g>
+  <g id="decoration-maximized-inactive-center" transform="translate(204,24)"><rect width="1" height="1" fill="#0E0E0E"/></g>
+  <g id="decoration-maximized-inactive-right" transform="translate(210,24)"><rect width="20" height="1" fill="#0E0E0E"/></g>
+  <g id="decoration-maximized-inactive-bottomleft" transform="translate(180,30)"><rect width="20" height="20" fill="#0E0E0E"/></g>
+  <g id="decoration-maximized-inactive-bottom" transform="translate(204,30)"><rect width="1" height="20" fill="#0E0E0E"/></g>
+  <g id="decoration-maximized-inactive-bottomright" transform="translate(210,30)"><rect width="20" height="20" fill="#0E0E0E"/></g>
 </svg>

@@ -161,3 +161,17 @@ La fenêtre KDE « Utilisateurs » ne peut pas prendre la charte (seulement les 
 ## v0.9.3 — Horloge à points sans points éteints
 
 Sur l'écran de verrouillage (`DotClock.qml`) et le widget horloge du bureau (`DotClockCard.qml`), les points éteints de la grille sont devenus transparents : seuls les points qui dessinent l'heure (blancs, et les deux points rouges) s'affichent.
+
+## v0.9.4 — Réglages gardés à chaque mise à jour, coins à 18 px
+
+**Pourquoi les réglages revenaient par défaut :**
+- `install.sh` réappliquait à chaque fois le fond d'écran, les animations, la position des notifications, et refaisait la barre du haut, le dock et les widgets du bureau. Les applis épinglées, le grossissement, le masquage, la ville de la météo et les widgets masqués étaient donc perdus.
+- `noth_style.load()` ne gardait que les clés connues : les choix « Dock et bureau » étaient effacés de `style.json` à la réouverture de Réglages.
+
+**Correction :**
+- `install.sh` sait si c'est une mise à jour (fichier `~/.local/share/noth-os/installed`). En mise à jour, il garde le fond d'écran, les animations et les notifications. Il garde aussi la barre, le dock et les widgets s'ils sont déjà là (le code des widgets est quand même mis à jour). `--reset-layout` les refait comme la maquette.
+- `style.json` garde maintenant `dock`, `wallpaper` et `animations`. Réglages y enregistre le fond d'écran et les animations.
+- `noth-style restore` remet ces choix dans Plasma. `install.sh` l'appelle quand il a dû refaire la barre, le dock ou les widgets.
+- Au redémarrage, rien n'est réécrit : tout est dans les fichiers de configuration de KDE et dans `style.json`.
+
+**Coins :** Fichiers et Réglages passent de 22 à 18 px, et les coins hauts du cadre Noth OS de 12 à 18 px (`tools/gen_decoration.py`).

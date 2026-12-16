@@ -715,6 +715,10 @@ class Settings(QObject):
 
     @Slot(str)
     def setWallpaper(self, path):
+        # Gardé dans style.json : remis après une mise à jour de Noth OS
+        self._style["wallpaper"] = path
+        noth_style.save(self._style)
+
         def work():
             if run(["plasma-apply-wallpaperimage", path], timeout=20)[0] != 0:
                 return "Impossible d'appliquer ce fond"
@@ -777,6 +781,8 @@ class Settings(QObject):
 
     @Slot(bool)
     def setAnimations(self, on):
+        self._style["animations"] = bool(on)
+        noth_style.save(self._style)
         kwrite("kwinrc", "Plugins", "magiclampEnabled", on)
         kwrite("kwinrc", "Plugins", "scaleEnabled", on)
         run(["gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path", "/KWin", "--method", "org.kde.KWin.reconfigure"])

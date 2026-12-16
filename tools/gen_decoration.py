@@ -9,8 +9,8 @@ import os
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "theme", "window-decoration", "NothOS")
 BG = "#0E0E0E"
-R = 12          # rayon des coins hauts
-C = 14          # taille des coins (éléments 9 parties)
+R = 18          # rayon des coins hauts (le même que les applis Fichiers et Réglages)
+C = 20          # taille des coins (éléments 9 parties)
 LINE_ACTIVE = 0.10
 LINE_INACTIVE = 0.06
 
@@ -44,16 +44,16 @@ def frame(prefix, x0, line, rounded=True, border=True):
         tr = f'<rect width="{C}" height="{C}" fill="{BG}"/>' + (
             f'<rect width="{C}" height="1" {L}/><rect x="{C - 1}" width="1" height="{C}" {L}/>' if border else '')
     g("topleft", x0, tl)
-    g("top", x0 + 20, f'<rect width="1" height="{C}" fill="{BG}"/>' + (f'<rect width="1" height="1" {L}/>' if border else ''))
+    g("top", x0 + 24, f'<rect width="1" height="{C}" fill="{BG}"/>' + (f'<rect width="1" height="1" {L}/>' if border else ''))
     g("topright", x0 + 30, tr)
-    y = 30
+    y = 24
     g("left", x0, f'<rect width="{C}" height="1" fill="{BG}"/>' + (f'<rect width="1" height="1" {L}/>' if border else ''))
-    g("center", x0 + 20, f'<rect width="1" height="1" fill="{BG}"/>')
+    g("center", x0 + 24, f'<rect width="1" height="1" fill="{BG}"/>')
     g("right", x0 + 30, f'<rect width="{C}" height="1" fill="{BG}"/>' + (f'<rect x="{C - 1}" width="1" height="1" {L}/>' if border else ''))
-    y = 40
+    y = 30
     g("bottomleft", x0, f'<rect width="{C}" height="{C}" fill="{BG}"/>' + (
         f'<rect width="1" height="{C}" {L}/><rect y="{C - 1}" width="{C}" height="1" {L}/>' if border else ''))
-    g("bottom", x0 + 20, f'<rect width="1" height="{C}" fill="{BG}"/>' + (f'<rect y="{C - 1}" width="1" height="1" {L}/>' if border else ''))
+    g("bottom", x0 + 24, f'<rect width="1" height="{C}" fill="{BG}"/>' + (f'<rect y="{C - 1}" width="1" height="1" {L}/>' if border else ''))
     g("bottomright", x0 + 30, f'<rect width="{C}" height="{C}" fill="{BG}"/>' + (
         f'<rect x="{C - 1}" width="1" height="{C}" {L}/><rect y="{C - 1}" width="{C}" height="1" {L}/>' if border else ''))
     return "\n".join(o)

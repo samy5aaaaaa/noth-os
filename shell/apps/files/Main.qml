@@ -26,7 +26,7 @@ Window {
     readonly property string grotesk: "Space Grotesk"
     readonly property string doto: "Doto"
     readonly property bool maximized: visibility === Window.Maximized || visibility === Window.FullScreen
-    readonly property real radius: maximized ? 0 : 22
+    readonly property real radius: maximized ? 0 : 18   // même rayon que toutes les fenêtres (effet coins arrondis)
 
     // Sélection : chemins choisis
     property var selection: []

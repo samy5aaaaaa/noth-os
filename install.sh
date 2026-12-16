@@ -6,6 +6,10 @@
 #  Usage :   bash install.sh               installe ou met à jour
 #            bash install.sh --no-dnf      sans installer de paquets (pas de sudo)
 #            bash install.sh --no-layout   sans toucher à la barre du haut ni au dock
+#            bash install.sh --reset-layout  remet la barre du haut, le dock et les widgets comme la maquette
+#
+#  Mise à jour : tes choix sont gardés (fond d'écran, dock, widgets du bureau, ville, animations,
+#  notifications, accent, thème…). Seul le code de Noth OS est remplacé.
 #
 #  Tout est installé dans ton dossier personnel (~/.local, ~/.config).
 #  Une sauvegarde de tes réglages est faite avant : bash uninstall.sh la restaure.
@@ -19,15 +23,23 @@ STATE="$DATA/noth-os"
 BACKUP="$STATE/backup"
 USE_DNF=1
 USE_LAYOUT=1
+RESET_LAYOUT=0
 
 for arg in "$@"; do
     case "$arg" in
         --no-dnf) USE_DNF=0 ;;
         --no-layout) USE_LAYOUT=0 ;;
-        -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+        --reset-layout) RESET_LAYOUT=1 ;;
+        -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
         *) echo "Option inconnue : $arg" >&2; exit 1 ;;
     esac
 done
+
+# Déjà installé ? Alors c'est une mise à jour : on ne remet pas les réglages par défaut
+UPDATE=0
+[ -f "$STATE/installed" ] && UPDATE=1
+APPLETSRC="$CONF/plasma-org.kde.plasma.desktop-appletsrc"
+has_widget() { [ -f "$APPLETSRC" ] && grep -q "^plugin=$1\$" "$APPLETSRC"; }
 
 # --- Affichage ---------------------------------------------------------------
 RED=$'\e[38;2;227;36;43m'; DIM=$'\e[90m'; BOLD=$'\e[1m'; RST=$'\e[0m'
@@ -192,10 +204,14 @@ step "Fond d'écran à points"
 mkdir -p "$DATA/wallpapers"
 rm -rf "$DATA/wallpapers/NothOS"
 cp -r "$REPO/theme/wallpaper/NothOS" "$DATA/wallpapers/NothOS"
-plasma-apply-wallpaperimage "$DATA/wallpapers/NothOS" >/dev/null
-kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General \
-    --key Image "file://$DATA/wallpapers/NothOS/contents/images/3840x2160.png"
-info "Bureau et écran de verrouillage."
+if [ "$UPDATE" -eq 0 ]; then
+    plasma-apply-wallpaperimage "$DATA/wallpapers/NothOS" >/dev/null
+    kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General \
+        --key Image "file://$DATA/wallpapers/NothOS/contents/images/3840x2160.png"
+    info "Bureau et écran de verrouillage."
+else
+    info "Mise à jour : ton fond d'écran est gardé."
+fi
 
 # --- Écran de verrouillage ----------------------------------------------------
 # Plasma 6 lit l'écran de verrouillage dans le « paquet d'interface » du bureau. On installe un paquet
@@ -233,11 +249,12 @@ kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key BorderSizeAuto fa
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft "XIA"
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight ""
 # Effet « génie » à la réduction
-kwriteconfig6 --file kwinrc --group Plugins --key magiclampEnabled true
+# Animations : activées à la première installation, ensuite c'est ton choix dans Réglages → Apparence
+[ "$UPDATE" -eq 0 ] && kwriteconfig6 --file kwinrc --group Plugins --key magiclampEnabled true
 kwriteconfig6 --file kwinrc --group Plugins --key squashEnabled false
 kwriteconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration 450
 # Ouverture / fermeture : la fenêtre grandit en apparaissant et rétrécit en s'effaçant
-kwriteconfig6 --file kwinrc --group Plugins --key scaleEnabled true
+[ "$UPDATE" -eq 0 ] && kwriteconfig6 --file kwinrc --group Plugins --key scaleEnabled true
 kwriteconfig6 --file kwinrc --group Plugins --key glideEnabled false
 kwriteconfig6 --file kwinrc --group Plugins --key kwin4_effect_fadeEnabled false
 kwriteconfig6 --file kwinrc --group Plugins --key fadeEnabled false
@@ -251,7 +268,11 @@ kwin_effect() {
     gdbus call --session --dest org.kde.KWin --object-path /Effects --method "org.kde.kwin.Effects.$1" "$2" >/dev/null 2>&1 || true
 }
 for e in squash fade glide; do kwin_effect unloadEffect "$e"; done
-for e in magiclamp scale; do kwin_effect loadEffect "$e"; done
+for e in magiclamp scale; do
+    if [ "$(kreadconfig6 --file kwinrc --group Plugins --key "${e}Enabled" --default true)" = true ]; then
+        kwin_effect loadEffect "$e"
+    fi
+done
 info "Cadre Noth OS, boutons ronds, effet génie vers le dock et animation d'ouverture / fermeture."
 
 # --- Terminal ----------------------------------------------------------------
@@ -400,7 +421,13 @@ python3 "$APPS/settings/noth_style.py" apply --no-restart >/dev/null 2>&1 || war
 info "Appli Réglages installée (dock, menu du logo)."
 
 # --- Barre du haut et dock ---------------------------------------------------
-if [ "$USE_LAYOUT" -eq 1 ]; then
+# En mise à jour, la barre et le dock déjà en place sont gardés tels quels (applis épinglées, grossissement,
+# masquage…) : le code des widgets est déjà remplacé plus haut. --reset-layout les refait à neuf.
+LAYOUT_DONE=0
+if [ "$USE_LAYOUT" -eq 1 ] && [ "$RESET_LAYOUT" -eq 0 ] && [ "$UPDATE" -eq 1 ] && has_widget org.nothos.dock; then
+    step "Barre du haut et dock"
+    info "Mise à jour : barre du haut et dock gardés avec tes réglages (bash install.sh --reset-layout pour les refaire)."
+elif [ "$USE_LAYOUT" -eq 1 ]; then
     step "Barre du haut et dock"
     # Les panneaux d'origine sont dans la sauvegarde ; on garde aussi une copie avant chaque remplacement
     if [ -f "$CONF/plasma-org.kde.plasma.desktop-appletsrc" ] && [ ! -f "$BACKUP/plasma-org.kde.plasma.desktop-appletsrc" ]; then
@@ -415,12 +442,13 @@ if [ "$USE_LAYOUT" -eq 1 ]; then
     if gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
             --method org.kde.PlasmaShell.evaluateScript "$LAYOUT_JS" >/dev/null 2>&1; then
         info "Barre du haut et dock en place (l'ancienne barre des tâches est retirée)."
+        LAYOUT_DONE=1
         info "Zone de notification rangée dans un tiroir caché : pousse la souris contre le bord droit."
     else
         warn "Impossible de modifier les panneaux automatiquement."
     fi
     # Notifications en haut à droite (comme la maquette), la zone de notification étant dans le tiroir
-    kwriteconfig6 --file plasmanotifyrc --group Notifications --key PopupPosition 3
+    [ "$UPDATE" -eq 0 ] && kwriteconfig6 --file plasmanotifyrc --group Notifications --key PopupPosition 3
 else
     info "Barre du haut et dock ignorés (--no-layout)."
 fi
@@ -431,13 +459,22 @@ shell_js() {
     gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
         --method org.kde.PlasmaShell.evaluateScript "$(cat "$1")" >/dev/null 2>&1
 }
-shell_js "$REPO/shell/layout/noth-clear-desktop.js" || true
-sleep 1
-if shell_js "$REPO/shell/layout/noth-desktop.js"; then
-    info "Colonne de gauche : horloge, météo, batterie, musique, téléphone."
-    info "Colonne de droite : réglages rapides, agenda, écouteurs."
+# Masqués dans Réglages → Dock et bureau ? On respecte ce choix.
+WIDGETS_OFF=$(python3 -c 'import json,sys
+try: print("1" if json.load(open(sys.argv[1])).get("dock", {}).get("widgets") is False else "0")
+except Exception: print("0")' "$CONF/noth-os/style.json")
+if [ "$UPDATE" -eq 1 ] && [ "$RESET_LAYOUT" -eq 0 ] && { has_widget org.nothos.column || [ "$WIDGETS_OFF" = 1 ]; }; then
+    info "Mise à jour : widgets du bureau gardés tels quels (place, ville de la météo, affichés ou non)."
 else
-    warn "Ajoute les widgets à la main : clic droit sur le bureau → Ajouter des widgets → « Noth OS »."
+    shell_js "$REPO/shell/layout/noth-clear-desktop.js" || true
+    sleep 1
+    if shell_js "$REPO/shell/layout/noth-desktop.js"; then
+        LAYOUT_DONE=1
+        info "Colonne de gauche : horloge, météo, batterie, musique, téléphone."
+        info "Colonne de droite : réglages rapides, agenda, écouteurs."
+    else
+        warn "Ajoute les widgets à la main : clic droit sur le bureau → Ajouter des widgets → « Noth OS »."
+    fi
 fi
 
 # --- Redémarrage du bureau ---------------------------------------------------
@@ -457,6 +494,16 @@ else
     (kstart plasmashell >/dev/null 2>&1 &)
 fi
 info "Bureau relancé."
+
+# Barre, dock ou widgets refaits à neuf : on y remet tes choix enregistrés par Réglages
+if [ "$LAYOUT_DONE" -eq 1 ] && [ -f "$CONF/noth-os/style.json" ]; then
+    for _ in $(seq 1 20); do
+        gdbus introspect --session --dest org.kde.plasmashell --object-path /PlasmaShell >/dev/null 2>&1 && break
+        sleep 1
+    done
+    sleep 3
+    python3 "$APPS/settings/noth_style.py" restore 2>/dev/null | sed 's/^/  /' || true
+fi
 
 # --- Fin ---------------------------------------------------------------------
 date -Iseconds > "$STATE/installed"
