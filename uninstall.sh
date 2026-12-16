@@ -37,7 +37,8 @@ rm -f "$DATA/color-schemes/NothOS.colors" "$DATA/konsole/NothOS.profile" "$DATA/
 # Lanceur : arrêt, fichiers, démarrage auto et raccourcis
 "$HOME/.local/bin/noth-launcher" --quit >/dev/null 2>&1 || true
 python3 "$DATA/noth-os/apps/launcher/noth-shortcut.py" --remove >/dev/null 2>&1 || true
-rm -f "$DATA/kglobalaccel/org.nothos.launcher.desktop"
+rm -f "$DATA/kglobalaccel/org.nothos.launcher.desktop" "$DATA/applications/org.nothos.noth-launcher.desktop"
+kwriteconfig6 --file kglobalshortcutsrc --group services --group org.nothos.noth-launcher.desktop --key _launch --delete 2>/dev/null || true
 rm -f "$HOME/.local/bin/noth-launcher" "$DATA/applications/org.nothos.launcher.desktop" \
       "$HOME/.config/autostart/org.nothos.launcher-daemon.desktop"
 kwriteconfig6 --file kglobalshortcutsrc --group services --group org.nothos.launcher.desktop --key _launch --delete 2>/dev/null || true

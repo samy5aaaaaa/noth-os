@@ -4,8 +4,8 @@
 Le service des raccourcis de KDE (kglobalaccel, dans KWin) garde les raccourcis en mémoire et réécrit
 kglobalshortcutsrc à la déconnexion : modifier le fichier ne suffit donc pas. On passe par son
 interface D-Bus, comme le module « Raccourcis » des réglages KDE :
-  1. le composant « org.nothos.launcher.desktop » (fichier dans ~/.local/share/kglobalaccel) est
-     enregistré ;
+  1. le composant « org.nothos.noth-launcher.desktop » (fichier dans ~/.local/share/applications :
+     KDE ne lance que les .desktop rangés dans un dossier d'applications) est enregistré ;
   2. les touches sont retirées à l'action qui les tient (KRunner) ;
   3. elles sont données au lanceur. kglobalaccel les enregistre lui-même dans sa configuration.
 Usage : noth-shortcut.py [--remove]   (--remove : rend Alt+Espace à KRunner)
@@ -17,7 +17,9 @@ import sys
 
 DEST = ["--session", "--dest", "org.kde.kglobalaccel", "--object-path", "/kglobalaccel"]
 IFACE = "org.kde.KGlobalAccel."
-OURS = ["org.nothos.launcher.desktop", "_launch", "Lanceur", "Ouvrir le lanceur"]
+OURS = ["org.nothos.noth-launcher.desktop", "_launch", "Lanceur", "Ouvrir le lanceur"]
+# Ancienne entrée (v0.10.1, rangée dans ~/.local/share/kglobalaccel : refusée au lancement par KDE)
+OLD = ["org.nothos.launcher.desktop", "_launch", "Lanceur", "Ouvrir le lanceur"]
 KRUNNER = ["org.kde.krunner.desktop", "_launch", "KRunner", "KRunner"]
 ALT, META, SPACE = 0x08000000, 0x10000000, 0x20
 KEYS = [META | SPACE, ALT | SPACE]
@@ -59,8 +61,19 @@ def keys_of(action):
     return [seq[0][0] for seq in (out[0] if out else []) if seq and seq[0] and seq[0][0]]
 
 
+def forget_old():
+    """Retire l'ancienne entrée : ses touches, puis l'entrée elle-même."""
+    try:
+        if keys_of(OLD):
+            gdbus("setForeignShortcutKeys", gv_strings(OLD), gv_keys([]))
+        gdbus("unregister", OLD[0], OLD[1])
+    except RuntimeError:
+        pass
+
+
 def main(argv):
     remove = "--remove" in argv
+    forget_old()
     if remove:
         gdbus("setForeignShortcutKeys", gv_strings(OURS), gv_keys([]))
         current = keys_of(KRUNNER)

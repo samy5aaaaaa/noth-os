@@ -488,11 +488,10 @@ else
 fi
 EOF
 chmod +x "$HOME/.local/bin/noth-launcher"
-# Commande à raccourci : rangée là où KDE range les commandes personnalisées (sans NoDisplay,
-# sinon le service des raccourcis l'ignore), et pas dans le menu des applications
-rm -f "$DATA/applications/org.nothos.launcher.desktop"
-mkdir -p "$DATA/kglobalaccel"
-cat > "$DATA/kglobalaccel/org.nothos.launcher.desktop" <<EOF
+# Commande à raccourci : dans le dossier des applications (KDE refuse de lancer un .desktop rangé
+# ailleurs) et sans NoDisplay (sinon le service des raccourcis l'ignore)
+rm -f "$DATA/applications/org.nothos.launcher.desktop" "$DATA/kglobalaccel/org.nothos.launcher.desktop"
+cat > "$DATA/applications/org.nothos.noth-launcher.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Lanceur
@@ -501,8 +500,10 @@ Exec=$HOME/.local/bin/noth-launcher
 Icon=search
 Terminal=false
 StartupNotify=false
+Categories=Utility;
 X-KDE-Shortcuts=Meta+Space,Alt+Space
 EOF
+kbuildsycoca6 >/dev/null 2>&1 || true   # KDE relit la liste des applications
 # Prêt en arrière-plan dès la connexion, pour s'ouvrir sans attendre
 mkdir -p "$CONF/autostart"
 cat > "$CONF/autostart/org.nothos.launcher-daemon.desktop" <<EOF
@@ -520,7 +521,8 @@ if SHORTCUT_MSG=$(python3 "$APPS/launcher/noth-shortcut.py" 2>&1); then
 else
     SHORTCUT_LIVE=0
     # Service injoignable (installation hors session) : pris en compte à la prochaine connexion
-    kwriteconfig6 --file kglobalshortcutsrc --group services --group org.nothos.launcher.desktop \
+    kwriteconfig6 --file kglobalshortcutsrc --group services --group org.nothos.launcher.desktop --key _launch --delete
+    kwriteconfig6 --file kglobalshortcutsrc --group services --group org.nothos.noth-launcher.desktop \
         --key _launch "Meta+Space	Alt+Space"
     kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.krunner.desktop \
         --key _launch "Alt+F2	Search"

@@ -106,7 +106,8 @@ NOTH_APPS = [
 ]
 FAVORITES = ["Fichiers", "Navigateur", "Musique", "Notes", "Appareil photo", "Terminal"]
 # Applis à ne pas proposer (doublons de celles de Noth OS)
-HIDDEN_APPS = {"org.kde.dolphin.desktop", "systemsettings.desktop", "org.kde.krunner.desktop"}
+HIDDEN_APPS = {"org.kde.dolphin.desktop", "systemsettings.desktop", "org.kde.krunner.desktop",
+               "org.nothos.noth-launcher.desktop"}
 
 # Sections de Réglages (noth-settings <section>)
 SETTINGS = [

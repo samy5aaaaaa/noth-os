@@ -248,3 +248,10 @@ Correction :
 ## v0.10.2 — Icônes Redémarrer, Se déconnecter, Suspendre
 
 Le thème d'icônes donnait le dessin « Éteindre » à `system-reboot` et `system-log-out`. Ils ont maintenant leur dessin : flèche qui tourne en rond avec un point rouge au centre (redémarrer), porte avec une flèche (se déconnecter), lune (`system-suspend`, veille).
+
+## v0.10.3 — Lancement du lanceur par raccourci
+
+KDE ne lance que les `.desktop` rangés dans un dossier d'applications. Celui de `~/.local/share/kglobalaccel` était refusé (« Impossible de rendre le service Lanceur exécutable »).
+
+- L'entrée est maintenant `~/.local/share/applications/org.nothos.noth-launcher.desktop` (`kbuildsycoca6` lancé ensuite). Elle porte un nouveau nom pour que KDE ne réutilise pas l'ancienne entrée gardée en mémoire.
+- `noth-shortcut.py` retire les touches de l'ancienne entrée et la désenregistre (`unregister`). Elle reste cachée dans le lanceur Noth OS.
