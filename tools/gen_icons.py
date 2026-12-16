@@ -242,7 +242,7 @@ LINES = [
 
 DIRS = ["apps", "places", "devices", "mimetypes", "preferences"]
 CONTEXT = {"apps": "Applications", "places": "Places", "devices": "Devices", "mimetypes": "MimeTypes",
-           "preferences": "Preferences"}
+           "preferences": "Categories"}   # KDE ignore un dossier au contexte inconnu (« Preferences »)
 
 
 def main():

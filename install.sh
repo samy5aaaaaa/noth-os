@@ -214,7 +214,7 @@ done
             apps/16|apps/22) printf '[%s]\nSize=%s\nContext=Applications\nType=Fixed\n\n' "$d" "${d#apps/}"; continue ;;
         esac
         case "${d%%/*}" in
-            apps) c=Applications ;; places) c=Places ;; devices) c=Devices ;; mimetypes) c=MimeTypes ;; *) c=Preferences ;;
+            apps) c=Applications ;; places) c=Places ;; devices) c=Devices ;; mimetypes) c=MimeTypes ;; *) c=Categories ;;   # « Preferences » est refusé par KDE
         esac
         printf '[%s]\nSize=48\nMinSize=8\nMaxSize=512\nContext=%s\nType=Scalable\n\n' "$d" "$c"
     done

@@ -205,3 +205,7 @@ Les menus (clic droit sur le bureau, « Ouvrir avec » de Konsole, Dolphin…) m
 - `install.sh` les ajoute au thème d'icônes NothOS (le reste vient toujours du thème hérité) et vide le cache d'icônes. `noth-style` passe le point rouge à l'accent choisi.
 - Le dock connaît les mêmes applis (Gwenview, Filelight, Ark, Okular, Spectacle, KCalc, KDE Connect…) pour ne pas mettre une tuile dans une tuile.
 - Vérifié : planche d'icônes, et menus rendus avec Kvantum.
+
+## v0.9.9 — Icônes des réglages enfin prises en compte
+
+Le dossier `preferences/scalable` du thème d'icônes était déclaré avec `Context=Preferences`. KIconThemes ne connaît pas ce contexte et ignore alors tout le dossier : fond d'écran, affichage, souris, icônes… restaient en Breeze. Il est maintenant déclaré `Context=Categories`. Vérifié en lisant `index.theme` comme KIconThemes (aucun dossier refusé).
