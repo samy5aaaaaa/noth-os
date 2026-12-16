@@ -130,3 +130,8 @@ Pour voir les erreurs d'un widget : `journalctl --user -f | grep -i qml`.
 - **Sur un élément** : Ouvrir, Ouvrir avec ▸ (applis données par `gio mime`, l'appli par défaut en premier ; lancement par `gio launch`), Ouvrir dans un terminal (dossier), Couper, Copier, Dupliquer (« nom - Copie »), Copier le chemin, Renommer, Compresser en ZIP, Extraire ici (zip, tar, tar.gz/bz2/xz ; une archive qui écrirait hors de son dossier est refusée), Mettre à la corbeille, Propriétés (type, emplacement, taille, contenu d'un dossier, date, droits).
 - **Raccourcis ajoutés** : Ctrl+D dupliquer, Ctrl+Maj+C copier le chemin, Alt+Entrée propriétés.
 - Les menus sont construits en QML (`menuEntries` / `runMenu` dans `Main.qml`, composant `MenuPopup` pour le menu et le sous-menu qui s'ouvre au survol).
+
+## Écran de verrouillage : saisie du mot de passe fiable (v0.8.1)
+
+Constats dans le code de kscreenlocker 6.8 : une réponse envoyée sans demande de PAM en cours est ignorée ; la pause après un échec (`inPasswordDelay`) est seulement informative et son signal n'est pas relayé à l'écran ; la première demande de PAM peut arriver avant le chargement de l'écran ; arrêter l'authentification relance le vérificateur (lent).
+Donc : Entrée envoie le mot de passe tout de suite **et** le garde jusqu'au verdict (renvoyé automatiquement à la prochaine demande de PAM, jamais après un échec) ; l'authentification reste active tant que l'écran est verrouillé ; plus d'attente de la fin de la pause. Testé avec une imitation de kscreenlocker 6.8 : déverrouillage en 0,2 s dans tous les cas (1,3 s si le vérificateur démarrait encore).

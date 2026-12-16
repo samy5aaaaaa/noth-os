@@ -38,10 +38,10 @@ Item {
     property bool passwordInputVisible: true
     // Session sans mot de passe : un simple bouton « Déverrouiller »
     property bool noPasswordMode: false
-    // Mot de passe tapé avant que PAM ne l'ait demandé : gardé et envoyé dès la demande
+    // Mot de passe envoyé et pas encore jugé par PAM. KDE ignore une réponse arrivée avant sa demande :
+    // on le garde donc pour le renvoyer dès que PAM le demande, jusqu'au verdict (réussite ou échec).
     property string pendingPassword
-    // PAM attend-il un mot de passe en ce moment ? (KDE ignore une réponse envoyée sans demande)
-    property bool secretPrompted: false
+
     // Redémarrer / Éteindre demandent le mot de passe : action en attente (« reboot », « shutdown » ou « »)
     property string pendingAction: ""
 
@@ -69,24 +69,6 @@ Item {
         id: actionFallback
         interval: 20000
         onTriggered: Qt.quit()
-    }
-
-    function inPasswordDelay() {
-        // Pause de quelques secondes imposée par PAM après un échec (nom selon la version de Plasma)
-        return authenticator.inPasswordDelay === true || authenticator.pamTimeout === true;
-    }
-
-    // Envoie le mot de passe en attente dès que PAM est prêt à le recevoir
-    function flushPending() {
-        if (pendingPassword.length === 0 || !secretPrompted || inPasswordDelay()) {
-            return;
-        }
-        const password = pendingPassword;
-        pendingPassword = "";
-        secretPrompted = false;
-        pendingTimeout.stop();
-        form.enabled = true;
-        authenticator.respond(password);
     }
 
     // --- Charte Noth OS -----------------------------------------------------
@@ -123,29 +105,25 @@ Item {
             return;
         }
         lockScreenRoot.uiVisible = true;
-        if (secretPrompted && !inPasswordDelay()) {
-            secretPrompted = false;
-            authenticator.respond(password);
-        } else {
-            // PAM n'a pas encore demandé le mot de passe (écran tout juste réveillé, pause après un échec) :
-            // on le garde et on (re)lance l'authentification ; il partira dès la demande
-            pendingPassword = password;
-            form.enabled = false;
-            pendingTimeout.restart();
-            authenticator.startAuthenticating();
-        }
+        root.notification = "";
+        pendingPassword = password;
+        pendingTimeout.restart();
+        // Envoi immédiat : accepté si PAM attend déjà le mot de passe (cas normal)…
+        authenticator.respond(password);
+        // …sinon il repartira tout seul dès que PAM le demandera (voir onPromptForSecretChanged)
+        authenticator.startAuthenticating();
     }
 
     Timer {
         id: pendingTimeout
-        // Filet de sécurité : si PAM ne demande rien, on rend la main
-        interval: 10000
+        // Filet de sécurité : sans verdict de PAM au bout de 15 s, on abandonne cet essai
+        interval: 15000
         onTriggered: {
             if (lockScreenUi.pendingPassword.length > 0) {
                 lockScreenUi.pendingPassword = "";
-                form.enabled = true;
-                lockScreenUi.handleMessage("Vérification impossible pour le moment : réessaie");
+                lockScreenUi.handleMessage("Pas de réponse du système : réessaie");
                 notificationRemoveTimer.restart();
+                authenticator.startAuthenticating();
             }
         }
     }
@@ -156,7 +134,9 @@ Item {
             if (kind != 0) { // vient d'un authentificateur sans saisie
                 return;
             }
-            lockScreenUi.secretPrompted = false;
+            // Verdict : ce mot de passe ne doit pas être renvoyé à la prochaine demande
+            lockScreenUi.pendingPassword = "";
+            pendingTimeout.stop();
             lockScreenUi.handleMessage("Mot de passe incorrect");
             root.clearPassword();
             authenticator.startAuthenticating();
@@ -165,6 +145,8 @@ Item {
         }
 
         function onSucceeded() {
+            lockScreenUi.pendingPassword = "";
+            pendingTimeout.stop();
             // Arrête toutes les authentifications en cours (évite les délais d'attente)
             authenticator.stopAuthenticating();
 
@@ -201,16 +183,17 @@ Item {
             if (authenticator.promptForSecret === "") {
                 return;
             }
-            lockScreenUi.secretPrompted = true;
-            passwordBox.forceActiveFocus();
+            // PAM demande le mot de passe : s'il a déjà été tapé (envoyé trop tôt), on l'envoie maintenant
+            if (lockScreenUi.pendingPassword.length > 0) {
+                authenticator.respond(lockScreenUi.pendingPassword);
+                return;
+            }
+            if (!lockScreenUi.noPasswordMode) {
+                passwordBox.forceActiveFocus();
+            }
             if (lockScreenUi.showPrompt) {
                 lockScreenUi.handleMessage(authenticator.promptForSecret);
             }
-            lockScreenUi.flushPending();
-        }
-
-        function onInPasswordDelayChanged() {
-            lockScreenUi.flushPending();
         }
 
         function onNoninteractiveError(kind, failedAuthenticator) {
@@ -409,7 +392,6 @@ Item {
 
         property bool uiVisible: false
         property bool seenPositionChange: false
-        // Tant qu'un mot de passe est tapé ou en attente, on reste éveillé (même si la souris est ailleurs)
         property bool blockUI: passwordBox.text.length > 0 || lockScreenUi.pendingPassword.length > 0
 
         anchors.fill: parent
@@ -433,18 +415,18 @@ Item {
             } else if (uiVisible) {
                 fadeoutTimer.restart();
             }
+            // L'authentification n'est jamais arrêtée à l'inactivité : la relancer prendrait du temps
+            // (KDE redémarre alors son vérificateur) et le premier mot de passe tapé serait perdu
             if (uiVisible) {
                 authenticator.startAuthenticating();
-            } else {
-                lockScreenUi.secretPrompted = false;
-                authenticator.stopAuthenticating();
             }
         }
 
-        Timer { // garde l'authentification active tant que l'écran est réveillé
+        Timer { // garde l'authentification active tant que l'écran est verrouillé (sans effet si elle tourne déjà)
             interval: 1000
-            running: !authenticator.unlocked && parent.uiVisible
+            running: !authenticator.unlocked
             repeat: true
+            triggeredOnStart: true
             onTriggered: authenticator.startAuthenticating()
         }
 
