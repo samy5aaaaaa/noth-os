@@ -209,3 +209,11 @@ Les menus (clic droit sur le bureau, « Ouvrir avec » de Konsole, Dolphin…) m
 ## v0.9.9 — Icônes des réglages enfin prises en compte
 
 Le dossier `preferences/scalable` du thème d'icônes était déclaré avec `Context=Preferences`. KIconThemes ne connaît pas ce contexte et ignore alors tout le dossier : fond d'écran, affichage, souris, icônes… restaient en Breeze. Il est maintenant déclaré `Context=Categories`. Vérifié en lisant `index.theme` comme KIconThemes (aucun dossier refusé).
+
+## v0.9.10 — Deux points rouges dans l'heure de la barre du haut
+
+Le « : » de la police Doto ressemblait à deux croix. `org.nothos.menuclock` affiche maintenant « MER 16 DÉC 22 », deux points ronds rouges (3 px, couleur d'accent), puis « 23 ». Les points sont centrés sur le contour réel des chiffres (`FontMetrics.tightBoundingRect`). Ça marche aussi avec Space Grotesk quand la police à points est désactivée dans Réglages.
+
+## v0.9.11 — Widgets mis à jour bien rechargés
+
+Plasma garde le code QML compilé des widgets dans `~/.cache/plasmashell/qmlcache` et pouvait réafficher l'ancienne version d'un widget mis à jour. `install.sh` et `noth-style` vident ce cache avant de relancer le bureau.

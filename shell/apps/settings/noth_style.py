@@ -177,6 +177,8 @@ def set_auto_timer(enabled):
 
 
 def restart_shell():
+    # Cache du code compilé des widgets : vidé pour que les widgets modifiés soient relus
+    shutil.rmtree(os.path.join(HOME, ".cache", "plasmashell", "qmlcache"), ignore_errors=True)
     r = run(["systemctl", "--user", "restart", "plasma-plasmashell.service"], timeout=30)
     if r is None or r.returncode != 0:
         subprocess.Popen(["sh", "-c", "kquitapp6 plasmashell; sleep 2; kstart plasmashell"],

@@ -545,6 +545,9 @@ else
     STOPPED=kquit
 fi
 sleep 2
+# Plasma garde une version compilée du code des widgets : sans ce ménage, il peut
+# afficher l'ancienne version d'un widget mis à jour (par exemple l'heure de la barre du haut)
+rm -rf "$HOME/.cache/plasmashell/qmlcache" "$HOME/.cache/plasmashell/qmlcache"* 2>/dev/null || true
 if [ "$STOPPED" = systemd ]; then
     systemctl --user start plasma-plasmashell.service >/dev/null 2>&1 || (kstart plasmashell >/dev/null 2>&1 &)
 else
