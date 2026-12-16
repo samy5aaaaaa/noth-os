@@ -175,3 +175,14 @@ Sur l'écran de verrouillage (`DotClock.qml`) et le widget horloge du bureau (`D
 - Au redémarrage, rien n'est réécrit : tout est dans les fichiers de configuration de KDE et dans `style.json`.
 
 **Coins :** Fichiers et Réglages passent de 22 à 18 px, et les coins hauts du cadre Noth OS de 12 à 18 px (`tools/gen_decoration.py`).
+
+## v0.9.5 — Menus à la charte (Kvantum) et widgets du bureau toujours en place
+
+**Menus :** le menu du clic droit sur le bureau (et ceux des applis KDE) est un menu Qt dessiné par le style des applis, que le jeu de couleurs ne peut que recolorer.
+- Nouveau thème Kvantum `theme/kvantum/NothOS`, généré par `tools/gen_kvantum.py` à partir de KvGnomeDark (GPL-3). Gris de Noth OS et accent rouge. Menus et bulles redessinés comme le menu de Fichiers : rayon 10, fond #1C1C1C à 96 % avec flou, liseré blanc 12 %, élément survolé en pastille arrondie, séparateurs blancs à 8 %.
+- `install.sh` installe le paquet `kvantum` (dépôts Fedora) et le thème. `noth-style` choisit le style Kvantum en sombre et Breeze en clair, et remplace aussi l'accent dans le thème Kvantum.
+- Vérifié avec Kvantum (Qt 5) : menu, onglets, champs, cases, curseurs, liste, boutons.
+
+**Widgets du bureau :** Plasma retient une position par résolution d'écran. Quand la résolution change (fenêtre de la VM), il déplace les colonnes : elles se chevauchent ou sortent de l'écran.
+- Chaque colonne vérifie sa place 4 s après un changement de taille. Si elle est fausse, elle lance `noth-style relayout L H`, qui repose les deux colonnes (32 px des bords) et remet la ville de la météo.
+- Garde-fous : rien si les widgets sont masqués dans Réglages, un essai par 30 s, 3 essais au plus par résolution en 10 min.

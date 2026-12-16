@@ -9,6 +9,7 @@ import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.plasma5support as P5Support
 
 PlasmoidItem {
     id: root
@@ -20,6 +21,54 @@ PlasmoidItem {
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: fullRepresentation
+
+    // --- Remise en place automatique -----------------------------------------------------------
+    // Plasma retient une position par résolution d'écran : quand la résolution change (fenêtre de la VM,
+    // autre écran…), il déplace les widgets comme il peut et les colonnes se chevauchent ou sortent
+    // de l'écran. Chaque colonne vérifie sa place et, si elle est fausse, demande à noth-style de
+    // reposer les deux colonnes (32 px des bords, sous la barre du haut).
+    P5Support.DataSource {
+        id: shell
+        engine: "executable"
+        connectedSources: []
+        onNewData: (source, data) => disconnectSource(source)
+    }
+
+    function checkPlace() {
+        const item = root.fullRepresentationItem;
+        if (!item || !item.Window.window)
+            return;
+        const p = item.mapToItem(null, 0, 0);
+        const W = item.Window.window.width, H = item.Window.window.height;
+        if (W < 400 || H < 300)
+            return;
+        const right = p.x + item.width;
+        const wrong = p.x < -2 || right > W + 2 || p.y < -2 || p.y + item.height > H + 2
+            || (root.isRight ? right < W - 110 : p.x > 110);
+        if (wrong)
+            shell.connectSource('"$HOME/.local/bin/noth-style" relayout ' + Math.round(W) + " " + Math.round(H));
+    }
+
+    Timer {
+        id: placeTimer
+        interval: 4000
+        onTriggered: root.checkPlace()
+    }
+    Connections {
+        target: root.fullRepresentationItem
+        ignoreUnknownSignals: true
+        function onXChanged() { placeTimer.restart(); }
+        function onYChanged() { placeTimer.restart(); }
+        function onWidthChanged() { placeTimer.restart(); }
+        function onHeightChanged() { placeTimer.restart(); }
+    }
+    Connections {
+        target: root.fullRepresentationItem ? root.fullRepresentationItem.Window.window : null
+        ignoreUnknownSignals: true
+        function onWidthChanged() { placeTimer.restart(); }
+        function onHeightChanged() { placeTimer.restart(); }
+    }
+    Component.onCompleted: placeTimer.start()
 
     Component {
         id: leftColumn

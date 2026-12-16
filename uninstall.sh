@@ -50,6 +50,14 @@ if [ -f "$HOME/.bashrc" ]; then
     sed -i '/# >>> noth-os >>>/,/# <<< noth-os <<</d' "$HOME/.bashrc"
 fi
 
+# Thème Kvantum Noth OS (menus et fenêtres KDE) : le style d'origine revient avec kdeglobals
+rm -rf "$CONF/Kvantum/NothOS"
+if [ "$(kreadconfig6 --file "$CONF/Kvantum/kvantum.kvconfig" --group General --key theme 2>/dev/null || true)" = NothOS ]; then
+    kwriteconfig6 --file "$CONF/Kvantum/kvantum.kvconfig" --group General --key theme --delete
+fi
+[ "$(kreadconfig6 --file kdeglobals --group KDE --key widgetStyle 2>/dev/null || true)" = kvantum ] \
+    && kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle Breeze
+
 step "Restauration de tes réglages"
 if [ -d "$BACKUP" ]; then
     for f in kdeglobals kwinrc konsolerc kscreenlockerrc plasmarc; do

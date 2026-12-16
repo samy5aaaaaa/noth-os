@@ -89,7 +89,8 @@ step "Paquets"
 if [ "$USE_DNF" -eq 1 ]; then
     # fastfetch : terminal ; kde-connect : téléphone ; brightnessctl : luminosité ;
     # elisa-player, kwrite, kamoso : Musique, Notes et Appareil photo du dock
-    PKGS=(fastfetch kde-connect brightnessctl elisa-player kwrite kamoso python3-pyside6)
+    # kvantum : moteur de thème Qt (dépôts officiels Fedora) pour les menus et fenêtres KDE à la charte
+    PKGS=(fastfetch kde-connect brightnessctl elisa-player kwrite kamoso python3-pyside6 kvantum)
     TODO=()
     for p in "${PKGS[@]}"; do
         rpm -q "$p" >/dev/null 2>&1 || TODO+=("$p")
@@ -275,6 +276,21 @@ for e in magiclamp scale; do
 done
 info "Cadre Noth OS, boutons ronds, effet génie vers le dock et animation d'ouverture / fermeture."
 
+# --- Menus et fenêtres KDE (Kvantum) ------------------------------------------
+step "Menus et fenêtres KDE à la charte"
+# Le menu du clic droit sur le bureau, les menus et fenêtres des applis KDE (Dolphin, Konsole…) sont
+# dessinés par le style Qt : le thème Kvantum « NothOS » leur donne le verre sombre arrondi et l'accent.
+mkdir -p "$CONF/Kvantum"
+rm -rf "$CONF/Kvantum/NothOS"
+cp -r "$REPO/theme/kvantum/NothOS" "$CONF/Kvantum/NothOS"
+kwriteconfig6 --file "$CONF/Kvantum/kvantum.kvconfig" --group General --key theme NothOS
+if find /usr/lib64/qt6/plugins/styles /usr/lib/qt6/plugins/styles -name 'libkvantum.so' 2>/dev/null | grep -q .; then
+    # Le style est choisi par noth-style (Kvantum en sombre, Breeze en clair), appliqué plus bas
+    info "Thème Kvantum Noth OS : menus arrondis en verre sombre, accent rouge, applis KDE assorties."
+else
+    warn "Kvantum absent : les menus gardent le style KDE (relance sans --no-dnf pour l'installer)."
+fi
+
 # --- Terminal ----------------------------------------------------------------
 step "Terminal : profil Konsole, invite et fastfetch"
 mkdir -p "$DATA/konsole" "$CONF/fastfetch" "$CONF/noth-os"
@@ -381,6 +397,8 @@ rm -rf "$BUILD/lockscreen" "$BUILD/apps/files" "$BUILD/apps/settings"
 cp -r "$REPO/theme/lockscreen/org.nothos.desktop" "$BUILD/lockscreen"
 cp -r "$REPO/shell/apps/files" "$BUILD/apps/files"
 cp -r "$REPO/shell/apps/settings" "$BUILD/apps/settings"
+rm -rf "$BUILD/kvantum"
+cp -r "$REPO/theme/kvantum/NothOS" "$BUILD/kvantum"
 rm -rf "$APPS/settings"
 cp -r "$REPO/shell/apps/settings" "$APPS/settings"
 # Fichiers de disposition du bureau (Réglages → « Widgets du bureau »)
