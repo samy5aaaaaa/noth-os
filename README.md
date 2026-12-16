@@ -4,7 +4,7 @@
 
 ![Bureau Noth OS](design/maquettes/01-bureau.png)
 
-> **Statut : développement (v0.10, à tester).** Le bureau de la maquette à l'identique (barre du haut, dock en verre, 8 widgets en deux colonnes) pour Fedora KDE Plasma.
+> **Statut : développement (v0.10.1, à tester).** Le bureau de la maquette à l'identique (barre du haut, dock en verre, 8 widgets en deux colonnes) pour Fedora KDE Plasma.
 > Projet personnel et indépendant, **sans lien avec Nothing Technology Ltd.** « Nothing » et « Nothing OS » sont des marques de leurs propriétaires.
 
 ---

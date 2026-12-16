@@ -232,3 +232,15 @@ Maquette « 03 · Lanceur », dans `shell/apps/launcher` (Python + PySide6 + QML
 - **Toujours prêt :** `noth-launcher --daemon` démarre caché à la connexion (`~/.config/autostart`). `noth-launcher` lui envoie « toggle » par un socket Unix (`$XDG_RUNTIME_DIR/noth-launcher.sock`), sans charger Qt, donc il s'ouvre aussitôt. S'il ne tourne pas, il est démarré détaché.
 - **Raccourcis :** Méta+Espace et Alt+Espace (`kglobalshortcutsrc`, actifs après reconnexion). KRunner garde Alt+F2. La loupe de la barre du haut et « Rechercher une application… » du menu Noth ouvrent le lanceur.
 - **Testé :** rendus (vide, fichiers, calcul, réglages), calculs, cycle du service (démarrage, ouverture, doublon ignoré, arrêt).
+
+## v0.10.1 — Alt+Espace ouvre bien le lanceur
+
+Deux causes :
+- Le service des raccourcis de KDE (kglobalacceld, dans KWin) ignore les commandes dont le `.desktop` a `NoDisplay=true`. Celui du lanceur l'avait, pour ne pas apparaître dans les menus.
+- Ce service garde les raccourcis en mémoire et réécrit `kglobalshortcutsrc` à la déconnexion. Les changements faits avec `kwriteconfig6` étaient donc perdus, et KRunner gardait Alt+Espace.
+
+Correction :
+- Le `.desktop` du lanceur est rangé dans `~/.local/share/kglobalaccel/` (comme les commandes personnalisées de KDE), sans `NoDisplay`.
+- `shell/apps/launcher/noth-shortcut.py` règle les touches en direct par D-Bus (`doRegister`, `actionList`, `shortcutKeys`, `setForeignShortcutKeys`). Il retire Méta+Espace et Alt+Espace à leur détenteur (KRunner garde Alt+F2 et la touche Recherche), puis les donne au lanceur. Le service enregistre lui-même le résultat.
+- Si le service n'est pas joignable, on retombe sur l'écriture du fichier. `--remove` (désinstallation) rend Alt+Espace à KRunner.
+- Testé contre un faux service : retrait chez KRunner, attribution, deuxième passage sans effet, retour arrière.

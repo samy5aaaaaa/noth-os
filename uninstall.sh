@@ -34,15 +34,17 @@ done
 step "Retrait du thème"
 rm -rf "$DATA/fonts/noth-os" "$DATA/wallpapers/NothOS" "$CONF/noth-os" "$DATA/plasma/desktoptheme/noth-os" "$DATA/icons/NothOS"
 rm -f "$DATA/color-schemes/NothOS.colors" "$DATA/konsole/NothOS.profile" "$DATA/konsole/NothOS.colorscheme" "$DATA/konsole/noth-terminal-glow.png"
-rm -rf "$DATA/aurorae/themes/NothOS" "$DATA/plasma/shells/org.nothos.desktop" "$DATA/noth-os/apps"
-rm -f "$HOME/.local/bin/noth-files" "$DATA/applications/org.nothos.files.desktop"
 # Lanceur : arrêt, fichiers, démarrage auto et raccourcis
 "$HOME/.local/bin/noth-launcher" --quit >/dev/null 2>&1 || true
+python3 "$DATA/noth-os/apps/launcher/noth-shortcut.py" --remove >/dev/null 2>&1 || true
+rm -f "$DATA/kglobalaccel/org.nothos.launcher.desktop"
 rm -f "$HOME/.local/bin/noth-launcher" "$DATA/applications/org.nothos.launcher.desktop" \
       "$HOME/.config/autostart/org.nothos.launcher-daemon.desktop"
 kwriteconfig6 --file kglobalshortcutsrc --group services --group org.nothos.launcher.desktop --key _launch --delete 2>/dev/null || true
 kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.krunner.desktop \
     --key _launch "Alt+Space	Alt+F2	Search" 2>/dev/null || true
+rm -rf "$DATA/aurorae/themes/NothOS" "$DATA/plasma/shells/org.nothos.desktop" "$DATA/noth-os/apps"
+rm -f "$HOME/.local/bin/noth-files" "$DATA/applications/org.nothos.files.desktop"
 rm -f "$HOME/.local/bin/noth-settings" "$HOME/.local/bin/noth-style" "$DATA/applications/org.nothos.settings.desktop"
 systemctl --user disable --now noth-theme-auto.timer >/dev/null 2>&1 || true
 rm -f "$CONF/systemd/user/noth-theme-auto.timer" "$CONF/systemd/user/noth-theme-auto.service"

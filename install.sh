@@ -488,14 +488,17 @@ else
 fi
 EOF
 chmod +x "$HOME/.local/bin/noth-launcher"
-cat > "$DATA/applications/org.nothos.launcher.desktop" <<EOF
+# Commande à raccourci : rangée là où KDE range les commandes personnalisées (sans NoDisplay,
+# sinon le service des raccourcis l'ignore), et pas dans le menu des applications
+rm -f "$DATA/applications/org.nothos.launcher.desktop"
+mkdir -p "$DATA/kglobalaccel"
+cat > "$DATA/kglobalaccel/org.nothos.launcher.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Lanceur
 Comment=Rechercher une app, un fichier, un réglage ou faire un calcul
 Exec=$HOME/.local/bin/noth-launcher
 Icon=search
-NoDisplay=true
 Terminal=false
 StartupNotify=false
 X-KDE-Shortcuts=Meta+Space,Alt+Space
@@ -510,17 +513,28 @@ Exec=$HOME/.local/bin/noth-launcher --daemon
 NoDisplay=true
 X-KDE-autostart-phase=2
 EOF
-# Raccourcis : Méta+Espace et Alt+Espace ouvrent le lanceur ; KRunner garde Alt+F2
-kwriteconfig6 --file kglobalshortcutsrc --group services --group org.nothos.launcher.desktop \
-    --key _launch "Meta+Space	Alt+Space"
-kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.krunner.desktop \
-    --key _launch "Alt+F2	Search"
+# Raccourcis : Méta+Espace et Alt+Espace ouvrent le lanceur ; KRunner garde Alt+F2.
+# Réglés en direct dans le service des raccourcis de KDE (le fichier seul serait réécrit à la déconnexion).
+if SHORTCUT_MSG=$(python3 "$APPS/launcher/noth-shortcut.py" 2>&1); then
+    SHORTCUT_LIVE=1
+else
+    SHORTCUT_LIVE=0
+    # Service injoignable (installation hors session) : pris en compte à la prochaine connexion
+    kwriteconfig6 --file kglobalshortcutsrc --group services --group org.nothos.launcher.desktop \
+        --key _launch "Meta+Space	Alt+Space"
+    kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.krunner.desktop \
+        --key _launch "Alt+F2	Search"
+fi
 update-desktop-database "$DATA/applications" >/dev/null 2>&1 || true
 # Nouvelle version : on arrête l'ancien lanceur et on démarre le nouveau en arrière-plan
 "$HOME/.local/bin/noth-launcher" --quit >/dev/null 2>&1 || true
 sleep 1
 (setsid "$HOME/.local/bin/noth-launcher" --daemon >/dev/null 2>&1 &)
-info "Méta+Espace ou Alt+Espace, ou la loupe de la barre du haut (raccourcis actifs après reconnexion)."
+if [ "$SHORTCUT_LIVE" -eq 1 ]; then
+    info "Méta+Espace, Alt+Espace ou la loupe de la barre du haut ouvrent le lanceur (KRunner : Alt+F2)."
+else
+    warn "Raccourcis du lanceur actifs après reconnexion ($SHORTCUT_MSG)."
+fi
 # Réapplique le style enregistré (accent, transparence…) sur les fichiers tout juste réinstallés
 python3 "$APPS/settings/noth_style.py" apply --no-restart >/dev/null 2>&1 || warn "Style Noth OS non réappliqué."
 info "Appli Réglages installée (dock, menu du logo)."
