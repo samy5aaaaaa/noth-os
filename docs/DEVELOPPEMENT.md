@@ -98,10 +98,28 @@ Pour voir les erreurs d'un widget : `journalctl --user -f | grep -i qml`.
 
 - **Cadre des fenêtres** : thème Aurorae `theme/window-decoration/NothOS`, généré par `tools/gen_decoration.py` (modifier le script puis le relancer plutôt que les SVG à la main). Boutons ronds à gauche : fermer en rouge plein, réduire et agrandir en cercles creux ; au survol ils se remplissent et montrent leur symbole (×, −, +). Fenêtre inactive : trois cercles gris. Coins hauts arrondis, liseré blanc très léger, titre à droite en police Doto.
 - **Konsole** : onglets en pilules (`theme/konsole/konsole-tabs.css`), toujours visibles, bouton « + », sans barre de menus ni barres d'outils ; halo rouge discret en bas à droite (`noth-terminal-glow.png`, fond d'image du schéma de couleurs).
-- **fastfetch** : logo 3 × 3 points (centre rouge), libellés en français, ligne « Thème » et « Police », pastilles de couleur rondes.
+- **fastfetch** : logo 3 × 3 vrais ronds (centre rouge), image affichée par Konsole (protocole graphique kitty) sur 22 colonnes × 8 lignes, générée par `tools/gen_terminal_logo.py` ; hors de Konsole, logo en caractères, libellés en français, ligne « Thème » et « Police », pastilles de couleur rondes.
 - Limites : le titre affiché est le vrai titre de la fenêtre (KDE ne permet pas de le mettre en majuscules ni de le remplacer par « TERMINAL ») ; les onglets restent sur une ligne sous le titre (KDE ne peut pas les placer dans la barre de titre) ; Konsole n'a pas de barre d'état en bas.
 
 ## Animations des fenêtres (v0.5.1)
 
 - **Réduire** : effet génie (magiclamp). Le dock publie la position de chaque icône (`requestPublishDelegateGeometry`), donc la fenêtre tombe dans son icône du dock et en ressort quand on la rouvre. Sans cette information, KWin l'envoyait vers le haut.
 - **Ouvrir / fermer** : effet « Échelle » (scale) : la fenêtre grandit légèrement en apparaissant et rétrécit en s'effaçant (220 ms). Les effets « Fondu » et « Glisser » sont désactivés pour ne pas se cumuler.
+
+## Écran de verrouillage (v0.6)
+
+- **Paquet** : `theme/lockscreen/org.nothos.desktop`, installé dans `~/.local/share/plasma/shells/`. Dans Plasma 6.8, l'écran de verrouillage fait partie du « paquet d'interface » du bureau (`contents/lockscreen/LockScreen.qml`). Notre paquet ne contient que l'écran de verrouillage ; tout le reste est pris dans le paquet standard `org.kde.plasma.desktop` (`X-Plasma-FallbackPackage`).
+- **Activation** : seul le verrouilleur doit utiliser ce paquet. Il est lancé par KWin avec l'environnement de KWin ; on pose donc `PLASMA_DEFAULT_SHELL=org.nothos.desktop` dans un complément du service `plasma-kwin_wayland.service` (`~/.config/systemd/user/plasma-kwin_wayland.service.d/noth-os-lockscreen.conf`). plasmashell (le bureau) ne voit pas cette variable et garde son paquet habituel. Prise en compte après une déconnexion / reconnexion.
+- **Aperçu sans verrouiller** : `/usr/libexec/kscreenlocker_greet --testing --shell org.nothos.desktop` (se ferme en tapant son mot de passe).
+- **Sécurité** : si le QML ne se charge pas, kscreenlocker affiche son écran de secours intégré : on ne peut pas se retrouver bloqué dehors. La logique de déverrouillage (authentificateurs, délais PAM, mot de passe partagé entre écrans, session sans mot de passe) est reprise de Plasma 6.8.
+- **Fond** : le fond Noth OS est lu directement dans `~/.local/share/wallpapers/NothOS` (l’élément « wallpaper » de kscreenlocker ne s’affiche pas de façon fiable hors de Breeze).
+- **Contenu** : date, grande horloge à points (`DotClock.qml`), Wi-Fi et batterie, dernière notification du téléphone via KDE Connect (`code/phone-notification.py`, contenu jamais lu), initiale (ou photo) de l'utilisateur, champ « Mot de passe », Veille · Redémarrer · Éteindre ; Redémarrer et Éteindre demandent d’abord le mot de passe (Échap annule), puis agissent sans fenêtre de confirmation (elle serait cachée derrière l’écran verrouillé).
+- **Tests** : rendu hors écran et scénarios (mauvais / bon mot de passe, session sans mot de passe, boutons du bas) avec des modules de remplacement pour kscreenlocker.
+
+## Appli Fichiers (v0.7)
+
+- **Code** : `shell/apps/files/` — `noth-files.py` (logique en Python : lecture des dossiers, copier / couper / coller dans un fil séparé, renommage, corbeille via `gio trash`, fichiers récents d'après `recently-used.xbel`, espace disque) et `Main.qml` + `DotIcon.qml` (interface).
+- **Interface** (maquette « Fichiers ») : fenêtre sans cadre KDE, coins arrondis ; en-tête avec boutons ronds, « FICHIERS » en Doto, recherche en pilule ; barre latérale FAVORIS (Récents, Documents, Images, Musique, Téléchargements, Dossier perso) et STOCKAGE (barre rouge au-delà de 90 %) ; titre du dossier en Doto 32, nombre d'éléments, tuiles de 132 px aux icônes en points (dossier, document, image, audio, vidéo, archive), élément sélectionné en rouge.
+- **Raccourcis** : Entrée ouvrir, F2 renommer, Suppr corbeille, Ctrl+C / X / V, Ctrl+A, Ctrl+H fichiers cachés, Ctrl+Maj+N nouveau dossier, Ctrl+F recherche, Retour arrière / Alt+↑ dossier parent, Alt+← / Alt+→ historique, F5 actualiser, Échap.
+- **Installation** : `~/.local/share/noth-os/apps/files`, lanceur `~/.local/bin/noth-files` (ouvre Dolphin si PySide6 manque), entrée `org.nothos.files.desktop`, appli par défaut pour les dossiers (`xdg-mime`), premier bouton du dock. Paquet requis : `python3-pyside6`.
+- **Pas encore** : glisser-déposer, clés USB et disques externes dans la barre latérale, aperçus des images.

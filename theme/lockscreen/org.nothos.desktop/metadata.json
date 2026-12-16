@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "Plasma/Shell",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Noth OS"
+            }
+        ],
+        "Description": "Écran de verrouillage Noth OS (le reste de l'interface vient du bureau Plasma standard)",
+        "Id": "org.nothos.desktop",
+        "License": "GPL-2.0-or-later",
+        "Name": "Noth OS",
+        "Version": "0.6"
+    },
+    "X-Plasma-APIVersion": "2",
+    "X-Plasma-FallbackPackage": "org.kde.plasma.desktop"
+}

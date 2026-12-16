@@ -34,8 +34,13 @@ done
 step "Retrait du thème"
 rm -rf "$DATA/fonts/noth-os" "$DATA/wallpapers/NothOS" "$CONF/noth-os" "$DATA/plasma/desktoptheme/noth-os" "$DATA/icons/NothOS"
 rm -f "$DATA/color-schemes/NothOS.colors" "$DATA/konsole/NothOS.profile" "$DATA/konsole/NothOS.colorscheme" "$DATA/konsole/noth-terminal-glow.png"
-rm -rf "$DATA/aurorae/themes/NothOS"
-rm -f "$CONF/fastfetch/config.jsonc" "$CONF/fastfetch/noth-logo.txt"
+rm -rf "$DATA/aurorae/themes/NothOS" "$DATA/plasma/shells/org.nothos.desktop" "$DATA/noth-os/apps"
+rm -f "$HOME/.local/bin/noth-files" "$DATA/applications/org.nothos.files.desktop"
+xdg-mime default org.kde.dolphin.desktop inode/directory 2>/dev/null || true
+rm -f "$CONF/systemd/user/plasma-kwin_wayland.service.d/noth-os-lockscreen.conf"
+rmdir "$CONF/systemd/user/plasma-kwin_wayland.service.d" 2>/dev/null || true
+systemctl --user daemon-reload >/dev/null 2>&1 || true
+rm -f "$CONF/fastfetch/config.jsonc" "$CONF/fastfetch/noth-logo.txt" "$CONF/fastfetch/noth-logo.raw"
 command -v fc-cache >/dev/null 2>&1 && fc-cache -f >/dev/null 2>&1 || true
 # Retire le bloc ajouté à ~/.bashrc
 if [ -f "$HOME/.bashrc" ]; then

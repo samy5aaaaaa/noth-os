@@ -252,11 +252,17 @@ PlasmoidItem {
                     // Indique à KWin où se trouve l'icône : la fenêtre réduite « tombe » dedans
                     // (effet génie) et en ressort quand on la rouvre.
                     function publishGeometry() {
-                        if (isLauncher || !task.window)
+                        if (isLauncher || !task.Window.window)
                             return;
+                        // Plasma ≤ 6.8 : (index, rectangle, icône) ; le rectangle n'est pas utilisé,
+                        // KDE recalcule la position à partir de l'icône. Versions suivantes : (index, icône).
                         const p = task.mapToGlobal(0, 0);
-                        tasksModel.requestPublishDelegateGeometry(modelIndex(),
-                            Qt.rect(Math.round(p.x), Math.round(p.y), Math.round(width), Math.round(height)), task);
+                        const r = Qt.rect(Math.round(p.x), Math.round(p.y), Math.round(width), Math.round(height));
+                        try {
+                            tasksModel.requestPublishDelegateGeometry(modelIndex(), r, task);
+                        } catch (e) {
+                            tasksModel.requestPublishDelegateGeometry(modelIndex(), task);
+                        }
                     }
                     Timer {
                         id: publishTimer

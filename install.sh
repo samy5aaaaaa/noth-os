@@ -77,7 +77,7 @@ step "Paquets"
 if [ "$USE_DNF" -eq 1 ]; then
     # fastfetch : terminal ; kde-connect : téléphone ; brightnessctl : luminosité ;
     # elisa-player, kwrite, kamoso : Musique, Notes et Appareil photo du dock
-    PKGS=(fastfetch kde-connect brightnessctl elisa-player kwrite kamoso)
+    PKGS=(fastfetch kde-connect brightnessctl elisa-player kwrite kamoso python3-pyside6)
     TODO=()
     for p in "${PKGS[@]}"; do
         rpm -q "$p" >/dev/null 2>&1 || TODO+=("$p")
@@ -197,6 +197,28 @@ kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group o
     --key Image "file://$DATA/wallpapers/NothOS/contents/images/3840x2160.png"
 info "Bureau et écran de verrouillage."
 
+# --- Écran de verrouillage ----------------------------------------------------
+# Plasma 6 lit l'écran de verrouillage dans le « paquet d'interface » du bureau. On installe un paquet
+# Noth OS qui ne contient QUE l'écran de verrouillage (le reste vient du paquet Plasma standard) et on
+# ne le donne qu'au verrouilleur : la variable PLASMA_DEFAULT_SHELL est posée sur le seul service KWin
+# (qui lance le verrouilleur), jamais sur plasmashell, dont le bureau reste inchangé.
+step "Écran de verrouillage"
+LOCK_PKG="$DATA/plasma/shells/org.nothos.desktop"
+mkdir -p "$DATA/plasma/shells"
+rm -rf "$LOCK_PKG"
+cp -r "$REPO/theme/lockscreen/org.nothos.desktop" "$LOCK_PKG"
+DROPIN="$CONF/systemd/user/plasma-kwin_wayland.service.d"
+mkdir -p "$DROPIN"
+printf '# Noth OS : écran de verrouillage (voir install.sh)\n[Service]\nEnvironment=PLASMA_DEFAULT_SHELL=org.nothos.desktop\n' \
+    > "$DROPIN/noth-os-lockscreen.conf"
+systemctl --user daemon-reload >/dev/null 2>&1 || true
+# Une valeur explicite dans plasmashellrc passerait avant la variable : on retire la valeur par défaut
+if [ "$(kreadconfig6 --file plasmashellrc --group Shell --key ShellPackage)" = "org.kde.plasma.desktop" ]; then
+    kwriteconfig6 --file plasmashellrc --group Shell --key ShellPackage --delete
+fi
+info "Écran de verrouillage Noth OS installé (actif après une déconnexion / reconnexion)."
+info "Aperçu sans verrouiller : /usr/libexec/kscreenlocker_greet --testing --shell org.nothos.desktop"
+
 # --- Fenêtres (KWin) ---------------------------------------------------------
 step "Fenêtres façon macOS"
 # Cadre Noth OS (Aurorae) : boutons ronds, coins arrondis, titre à droite
@@ -213,7 +235,7 @@ kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight ""
 # Effet « génie » à la réduction
 kwriteconfig6 --file kwinrc --group Plugins --key magiclampEnabled true
 kwriteconfig6 --file kwinrc --group Plugins --key squashEnabled false
-kwriteconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration 280
+kwriteconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration 450
 # Ouverture / fermeture : la fenêtre grandit en apparaissant et rétrécit en s'effaçant
 kwriteconfig6 --file kwinrc --group Plugins --key scaleEnabled true
 kwriteconfig6 --file kwinrc --group Plugins --key glideEnabled false
@@ -224,6 +246,12 @@ kwriteconfig6 --file kwinrc --group Effect-scale --key InScale 0.9
 kwriteconfig6 --file kwinrc --group Effect-scale --key OutScale 0.85
 gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure >/dev/null 2>&1 \
     || warn "KWin n'a pas pu recharger : déconnecte-toi puis reconnecte-toi."
+# Recharger la config ne suffit pas à démarrer un effet nouvellement activé : on le charge directement
+kwin_effect() {
+    gdbus call --session --dest org.kde.KWin --object-path /Effects --method "org.kde.kwin.Effects.$1" "$2" >/dev/null 2>&1 || true
+}
+for e in squash fade glide; do kwin_effect unloadEffect "$e"; done
+for e in magiclamp scale; do kwin_effect loadEffect "$e"; done
 info "Cadre Noth OS, boutons ronds, effet génie vers le dock et animation d'ouverture / fermeture."
 
 # --- Terminal ----------------------------------------------------------------
@@ -253,7 +281,7 @@ done
 kwriteconfig6 --file konsolerc --group MainWindow --key State --delete
 STATE_RC="${XDG_STATE_HOME:-$HOME/.local/state}/konsolestaterc"
 [ -f "$STATE_RC" ] && kwriteconfig6 --file "$STATE_RC" --group MainWindow --key State --delete
-cp -f "$REPO/theme/fastfetch/config.jsonc" "$REPO/theme/fastfetch/noth-logo.txt" "$CONF/fastfetch/"
+cp -f "$REPO/theme/fastfetch/config.jsonc" "$REPO/theme/fastfetch/noth-logo.txt" "$REPO/theme/fastfetch/noth-logo.raw" "$CONF/fastfetch/"
 cp -f "$REPO/theme/shell/prompt.sh" "$CONF/noth-os/prompt.sh"
 MARK="# >>> noth-os >>>"
 if ! grep -qF "$MARK" "$HOME/.bashrc" 2>/dev/null; then
@@ -266,6 +294,45 @@ fi
 info "Ferme tous les Konsole puis rouvre-en un pour voir le résultat."
 
 # --- Widgets -----------------------------------------------------------------
+step "Appli Fichiers"
+# Gestionnaire de fichiers Noth OS (Python + Qt) : remplace Dolphin dans le dock et pour ouvrir les dossiers.
+# Dolphin reste installé ; si PySide6 manque, le lanceur ouvre Dolphin à la place.
+APPS="$DATA/noth-os/apps"
+mkdir -p "$APPS" "$HOME/.local/bin" "$DATA/applications"
+rm -rf "$APPS/files"
+cp -r "$REPO/shell/apps/files" "$APPS/files"
+cat > "$HOME/.local/bin/noth-files" <<EOF
+#!/bin/sh
+# Noth OS — Fichiers
+if python3 -c "import PySide6.QtQuick" 2>/dev/null; then
+    exec python3 "$APPS/files/noth-files.py" "\$@"
+fi
+exec dolphin "\$@"
+EOF
+chmod +x "$HOME/.local/bin/noth-files"
+cat > "$DATA/applications/org.nothos.files.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Fichiers
+GenericName=Gestionnaire de fichiers
+Comment=Parcourir les fichiers et les dossiers
+Exec=$HOME/.local/bin/noth-files %u
+Icon=system-file-manager
+Terminal=false
+Categories=System;FileManager;Utility;Core;
+MimeType=inode/directory;
+StartupWMClass=org.nothos.files
+StartupNotify=true
+Keywords=fichiers;dossiers;explorateur;documents;
+EOF
+update-desktop-database "$DATA/applications" >/dev/null 2>&1 || true
+xdg-mime default org.nothos.files.desktop inode/directory 2>/dev/null || true
+if python3 -c "import PySide6.QtQuick" 2>/dev/null; then
+    info "Appli Fichiers installée (dock et ouverture des dossiers)."
+else
+    warn "PySide6 absent : le bouton Fichiers ouvre Dolphin (relance sans --no-dnf pour l'installer)."
+fi
+
 step "Widgets"
 BUILD="$STATE/build"
 rm -rf "$BUILD"
