@@ -282,3 +282,18 @@ Maquette « 09 · Appareil photo », dans `shell/apps/camera` (Python + PySide6 
 - téléphone simulé (faux `kdeconnect-cli`), cas sans caméra ;
 - choix du format de la webcam, démarrage d'une caméra sans appareil ;
 - migration du dock, étape d'installation et lanceur `noth-camera`.
+
+## v0.11.1 — Code source rangé à l'abri
+
+Le dossier `~/noth-os` (scripts et réglages du système) était visible et modifiable dans le dossier personnel.
+
+**À la fin de `install.sh` :**
+- copie du dépôt dans `/opt/noth-os`, propriété de root, en lecture seule pour les utilisateurs (`u=rwX,go=rX`) ;
+- retrait du dossier du dossier personnel, en tout dernier, et seulement s'il est propre (`git status --porcelain` vide) ;
+- les fichiers installés pour l'utilisateur restaient déjà dans des dossiers cachés (`~/.local/share`, `~/.config`).
+
+**Nouvelles commandes :**
+- `noth-update` : `sudo git fetch` et `reset --hard origin/main` dans `/opt/noth-os`, puis `install.sh` lancé de là. Réglages › Système › Mettre à jour l'utilise.
+- `noth-uninstall` : lance `uninstall.sh`, qui retire aussi `/opt/noth-os` et les deux commandes.
+
+**Testé :** installation depuis `~/noth-os` → `/opt` (root, lecture seule), dossier personnel nettoyé, refus de supprimer un dossier modifié, `noth-update` depuis un dépôt distant simulé, `noth-uninstall`, et fin du script après suppression de son propre dossier.

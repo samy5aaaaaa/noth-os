@@ -4,7 +4,7 @@
 
 ![Bureau Noth OS](design/maquettes/01-bureau.png)
 
-> **Statut : développement (v0.11, à tester).** Le bureau de la maquette à l'identique (barre du haut, dock en verre, 8 widgets en deux colonnes) pour Fedora KDE Plasma.
+> **Statut : développement (v0.11.1, à tester).** Le bureau de la maquette à l'identique (barre du haut, dock en verre, 8 widgets en deux colonnes) pour Fedora KDE Plasma.
 > Projet personnel et indépendant, **sans lien avec Nothing Technology Ltd.** « Nothing » et « Nothing OS » sont des marques de leurs propriétaires.
 
 ---
@@ -146,7 +146,12 @@ cd noth-os
 bash install.sh
 ```
 
-Pour tout annuler : `bash uninstall.sh`. Détails, mise à jour et dépannage : [docs/DEVELOPPEMENT.md](docs/DEVELOPPEMENT.md).
+L'installation range ensuite le code dans `/opt/noth-os` (lecture seule) et retire le dossier `noth-os` du dossier personnel, pour que personne ne le modifie par erreur. Ensuite :
+
+- **Mettre à jour :** `noth-update`
+- **Tout annuler :** `noth-uninstall`
+
+Détails et dépannage : [docs/DEVELOPPEMENT.md](docs/DEVELOPPEMENT.md).
 
 ---
 

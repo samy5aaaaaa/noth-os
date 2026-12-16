@@ -103,5 +103,11 @@ else
     info "Pas de sauvegarde trouvée : réglages laissés tels quels."
 fi
 
+# Commandes et code source rangé dans /opt (en tout dernier : ce script peut en faire partie)
+rm -f "$HOME/.local/bin/noth-update" "$HOME/.local/bin/noth-uninstall"
+if [ -d /opt/noth-os ]; then
+    sudo rm -rf /opt/noth-os && info "Code source retiré de /opt/noth-os." || warn "Retire /opt/noth-os à la main : sudo rm -rf /opt/noth-os"
+fi
+
 printf '\n%s●%s %sNoth OS est désinstallé.%s\n' "$RED" "$RST" "$BOLD" "$RST"
 info "Déconnecte-toi puis reconnecte-toi pour que tout redevienne comme avant."

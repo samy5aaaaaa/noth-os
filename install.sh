@@ -679,8 +679,63 @@ if [ "$LAYOUT_DONE" -eq 1 ] && [ -f "$CONF/noth-os/style.json" ]; then
     python3 "$APPS/settings/noth_style.py" restore 2>/dev/null | sed 's/^/  /' || true
 fi
 
+# --- Code source de Noth OS : rangé à l'abri ----------------------------------
+# Le dossier téléchargé (~/noth-os) contient les scripts et les réglages du système : on le range
+# dans /opt/noth-os, qui appartient à l'administrateur (lecture seule pour les utilisateurs),
+# et on le retire du dossier personnel pour qu'il ne soit plus visible ni modifiable par erreur.
+step "Code source de Noth OS"
+SRC_SYS=/opt/noth-os
+cat > "$HOME/.local/bin/noth-update" <<'EOF'
+#!/bin/bash
+# Noth OS — mise à jour : dernière version depuis GitHub, puis installation
+set -e
+SRC=/opt/noth-os
+[ -d "$SRC/.git" ] || { echo "Code source de Noth OS introuvable dans $SRC"; exit 1; }
+cd /
+echo "● Téléchargement de la dernière version de Noth OS (ton mot de passe peut être demandé)…"
+sudo git -C "$SRC" fetch origin
+sudo git -C "$SRC" reset --hard origin/main
+cd "$SRC"
+exec bash install.sh "$@"
+EOF
+cat > "$HOME/.local/bin/noth-uninstall" <<'EOF'
+#!/bin/bash
+# Noth OS — désinstallation
+[ -f /opt/noth-os/uninstall.sh ] || { echo "Code source de Noth OS introuvable dans /opt/noth-os"; exit 1; }
+cd / && exec bash /opt/noth-os/uninstall.sh "$@"
+EOF
+chmod +x "$HOME/.local/bin/noth-update" "$HOME/.local/bin/noth-uninstall"
+MOVED_FROM=""
+if [ "$REPO" = "$SRC_SYS" ]; then
+    info "Code source dans /opt/noth-os (lecture seule)."
+elif [ -d "$REPO/.git" ] && sudo mkdir -p /opt \
+    && sudo rm -rf "$SRC_SYS.new" \
+    && sudo cp -a "$REPO" "$SRC_SYS.new" \
+    && sudo chown -R root:root "$SRC_SYS.new" \
+    && sudo chmod -R u=rwX,go=rX "$SRC_SYS.new" \
+    && sudo rm -rf "$SRC_SYS" \
+    && sudo mv "$SRC_SYS.new" "$SRC_SYS"; then
+    info "Code source rangé dans /opt/noth-os (lecture seule pour les utilisateurs)."
+    # Le dossier du dossier personnel n'est retiré que s'il ne contient aucune modification
+    case "$REPO" in
+        "$HOME"/?*)
+            if [ -f "$REPO/install.sh" ] && [ -z "$(git -C "$REPO" status --porcelain 2>/dev/null)" ]; then
+                MOVED_FROM="$REPO"
+            else
+                warn "Des fichiers modifiés restent dans $REPO : dossier laissé en place."
+            fi ;;
+    esac
+else
+    warn "Code source laissé dans $REPO (copie dans /opt/noth-os impossible)."
+fi
+
 # --- Fin ---------------------------------------------------------------------
 date -Iseconds > "$STATE/installed"
 printf '\n%s●%s %sNoth OS est installé.%s\n' "$RED" "$RST" "$BOLD" "$RST"
 info "Si quelque chose n'a pas changé (polices des titres, boutons), déconnecte-toi puis reconnecte-toi."
-info "Pour tout annuler : bash uninstall.sh"
+info "Mise à jour : noth-update   ·   Tout annuler : noth-uninstall"
+if [ -n "$MOVED_FROM" ]; then
+    # En tout dernier : bash lit ce script depuis un fichier déjà ouvert, il peut finir sans lui
+    rm -rf "$MOVED_FROM"
+    info "Le dossier $MOVED_FROM a été retiré de ton dossier personnel. Tape « cd » pour quitter ce dossier."
+fi

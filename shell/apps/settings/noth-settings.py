@@ -991,7 +991,8 @@ class Settings(QObject):
             "users": ["systemsettings", "kcm_users"],
             "updates": ["plasma-discover", "--mode", "update"],
             "update-noth": ["konsole", "--hold", "-e", "bash", "-lc",
-                            "cd ~/noth-os && git pull && bash install.sh"],
+                            "if [ -x ~/.local/bin/noth-update ]; then ~/.local/bin/noth-update; "
+                            "else cd ~/noth-os && git pull && bash install.sh; fi"],
             "kdeconnect": ["kdeconnect-app"],
             "printers": ["systemsettings", "kcm_printer_manager"],
             "datetime": ["systemsettings", "kcm_clock"],
