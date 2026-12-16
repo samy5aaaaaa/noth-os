@@ -17,7 +17,7 @@ Item {
 
     readonly property color accent: "#E3242B"
     readonly property color ink: "#F2F2F2"
-    readonly property color dotOff: Qt.rgba(1, 1, 1, 0.075)
+    readonly property color dotOff: "transparent"   // seuls les points de l'heure s'affichent
 
     // Glyphes 5 × 7 : « 1 » = point allumé
     readonly property var glyphs: ({

@@ -157,3 +157,7 @@ La fenêtre KDE « Utilisateurs » ne peut pas prendre la charte (seulement les 
 - Autres utilisateurs : liste (`ListCachedUsers`), passage Administrateur ⇄ Standard (`SetAccountType`, refusé pour son propre compte), suppression avec confirmation, en gardant ou non ses fichiers (`DeleteUser`).
 - Ajouter un utilisateur : nom complet, identifiant proposé automatiquement, mot de passe (8 caractères minimum, chiffré par `openssl passwd -6` avant `SetPassword`), case Administrateur.
 - Toutes les actions système passent par AccountsService : Fedora demande le mot de passe administrateur (polkit) quand il le faut.
+
+## v0.9.3 — Horloge à points sans points éteints
+
+Sur l'écran de verrouillage (`DotClock.qml`) et le widget horloge du bureau (`DotClockCard.qml`), les points éteints de la grille sont devenus transparents : seuls les points qui dessinent l'heure (blancs, et les deux points rouges) s'affichent.

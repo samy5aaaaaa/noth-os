@@ -16,7 +16,7 @@ Item {
     // Charte Noth OS
     readonly property color accent: "#E3242B"
     readonly property color ink: "#F2F2F2"
-    readonly property color dotOff: Qt.rgba(1, 1, 1, 0.07)
+    readonly property color dotOff: "transparent"   // seuls les points de l'heure s'affichent
     readonly property color glass: Qt.rgba(40 / 255, 40 / 255, 40 / 255, 0.40)
     readonly property color glassBorder: Qt.rgba(1, 1, 1, 0.14)
     readonly property color muted: "#B4B4B4"
