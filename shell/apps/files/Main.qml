@@ -104,6 +104,9 @@ Window {
     Shortcut { sequences: [StandardKey.Paste]; enabled: !search.activeFocus && win.renaming === ""; onActivated: files.paste() }
     Shortcut { sequences: ["Delete"]; enabled: !search.activeFocus && win.renaming === ""; onActivated: files.trash(win.selection) }
     Shortcut { sequence: "F2"; onActivated: win.startRename() }
+    Shortcut { sequences: ["Ctrl+D"]; enabled: !search.activeFocus && win.renaming === "" && files.path !== "recent:"; onActivated: files.duplicate(win.selection) }
+    Shortcut { sequences: ["Ctrl+Shift+C"]; enabled: !search.activeFocus && win.renaming === ""; onActivated: files.copyPath(win.selection) }
+    Shortcut { sequences: ["Alt+Return"]; onActivated: propsDialog.show(win.selection.length === 1 ? win.selection[0] : files.path) }
     Shortcut { sequences: ["Ctrl+H"]; onActivated: files.toggleHidden() }
     Shortcut { sequences: ["Ctrl+Shift+N"]; onActivated: files.newFolder() }
     Shortcut { sequences: ["F5", StandardKey.Refresh]; onActivated: files.reload() }
@@ -566,44 +569,203 @@ Window {
             }
         }
 
-        // --- Menu contextuel ------------------------------------------------------
-        Popup {
+        // --- Menus du clic droit (comme l'Explorateur Windows) ---------------------
+        // Chaque entrée : { label, hint, key, danger, enabled, sub: [...] } ou { sep: true }
+        function menuEntries(target) {
+            const inRecent = files.path === "recent:";
+            const one = win.selection.length === 1;
+            const e = [];
+            if (target === "") {
+                const sorts = [["name", "Nom"], ["date", "Date de modification"], ["type", "Type"], ["size", "Taille"]];
+                e.push({ label: "Trier par", sub: sorts.map(t => ({ label: t[1], key: "sort:" + t[0], checked: files.sortMode === t[0] })) });
+                e.push({ label: "Actualiser", hint: "F5", key: "reload" });
+                if (!inRecent) {
+                    e.push({ sep: true });
+                    e.push({ label: "Coller", hint: "Ctrl+V", key: "paste", enabled: files.canPaste });
+                    e.push({ sep: true });
+                    const news = [{ label: "Dossier", hint: "Ctrl+Maj+N", key: "newfolder" }, { sep: true },
+                                  { label: "Document texte", key: "new:text" },
+                                  { label: "Document Markdown", key: "new:markdown" },
+                                  { label: "Script shell", key: "new:script" }];
+                    const tpl = files.templates();
+                    if (tpl.length) {
+                        news.push({ sep: true });
+                        for (const t of tpl) news.push({ label: t.label, key: "new:" + t.path });
+                    }
+                    e.push({ label: "Nouveau", sub: news });
+                }
+                e.push({ sep: true });
+                e.push({ label: "Ouvrir un terminal ici", key: "terminal" });
+                e.push({ label: files.showHidden ? "Masquer les fichiers cachés" : "Afficher les fichiers cachés", hint: "Ctrl+H", key: "hidden" });
+                if (!inRecent) {
+                    e.push({ sep: true });
+                    e.push({ label: "Propriétés", key: "props:" + files.path });
+                }
+                return e;
+            }
+            const dir = files.isDir(target);
+            e.push({ label: "Ouvrir", hint: "Entrée", key: "open" });
+            if (one && !dir) {
+                const apps = files.appsFor(target).map(a => ({ label: a.label, key: "with:" + a.id }));
+                e.push({ label: "Ouvrir avec", sub: apps.length ? apps : [{ label: "Aucune application trouvée", enabled: false }] });
+            }
+            if (one && dir)
+                e.push({ label: "Ouvrir dans un terminal", key: "termat:" + target });
+            e.push({ sep: true });
+            if (!inRecent)
+                e.push({ label: "Couper", hint: "Ctrl+X", key: "cut" });
+            e.push({ label: "Copier", hint: "Ctrl+C", key: "copy" });
+            if (!inRecent)
+                e.push({ label: "Dupliquer", hint: "Ctrl+D", key: "duplicate" });
+            e.push({ label: "Copier le chemin", hint: "Ctrl+Maj+C", key: "copypath" });
+            e.push({ sep: true });
+            if (!inRecent)
+                e.push({ label: "Renommer", hint: "F2", key: "rename", enabled: one });
+            e.push({ label: "Compresser en ZIP", key: "zip", enabled: !files.busy });
+            if (one && files.isArchive(target))
+                e.push({ label: "Extraire ici", key: "extract:" + target, enabled: !files.busy });
+            if (!inRecent) {
+                e.push({ sep: true });
+                e.push({ label: "Mettre à la corbeille", hint: "Suppr", key: "trash", danger: true });
+            }
+            if (one) {
+                e.push({ sep: true });
+                e.push({ label: "Propriétés", hint: "Alt+Entrée", key: "props:" + target });
+            }
+            return e;
+        }
+
+        function runMenu(key) {
+            const sel = win.selection;
+            if (key === "open") win.openSelection();
+            else if (key === "reload") files.reload();
+            else if (key === "paste") files.paste();
+            else if (key === "newfolder") files.newFolder();
+            else if (key === "terminal") files.openTerminal();
+            else if (key === "hidden") files.toggleHidden();
+            else if (key === "cut") files.copy(sel, true);
+            else if (key === "copy") files.copy(sel, false);
+            else if (key === "duplicate") files.duplicate(sel);
+            else if (key === "copypath") files.copyPath(sel);
+            else if (key === "rename") win.startRename();
+            else if (key === "zip") files.compress(sel);
+            else if (key === "trash") files.trash(sel);
+            else if (key.startsWith("sort:")) files.sortBy(key.slice(5));
+            else if (key.startsWith("new:")) files.newFile(key.slice(4));
+            else if (key.startsWith("with:")) files.openWith(key.slice(5), sel[0]);
+            else if (key.startsWith("termat:")) files.openTerminalAt(key.slice(7));
+            else if (key.startsWith("extract:")) files.extract(key.slice(8));
+            else if (key.startsWith("props:")) propsDialog.show(key.slice(6));
+        }
+
+        MenuPopup {
             id: menu
-            property string target: ""
             function popupFor(path, pos) {
-                target = path || "";
-                // Hauteur réelle du menu (les lignes masquées ne comptent pas) : il ne déborde jamais
-                let h = 2 * padding;
-                for (const child of contentItem.children)
-                    if (child.show) h += child.height + 2;
-                x = Math.max(8, Math.min(pos.x, frame.width - width - 8));
-                y = Math.max(8, Math.min(pos.y, frame.height - h - 8));
+                submenu.close();
+                entries = frame.menuEntries(path || "");
+                place(pos.x, pos.y);
                 open();
             }
-            padding: 6
-            width: 262
+            onClosed: submenu.close()
+        }
+
+        MenuPopup {
+            id: submenu
+            property Item anchorRow: null
+            isSub: true
+            function showFor(row, list) {
+                if (anchorRow === row && opened)
+                    return;
+                anchorRow = row;
+                entries = list;
+                const p = row.mapToItem(frame, 0, 0);
+                // À droite du menu ; à gauche s'il n'y a pas la place
+                const right = menu.x + menu.width - 4;
+                place(right + width > frame.width - 8 ? menu.x - width + 4 : right, p.y - padding, true);
+                open();
+            }
+            onClosed: anchorRow = null
+        }
+
+        // --- Propriétés -----------------------------------------------------------
+        Popup {
+            id: propsDialog
+            property var info: ({ name: "", rows: [] })
+            function show(path) {
+                info = files.properties(path);
+                open();
+            }
+            modal: true
+            anchors.centerIn: parent
+            width: 380
+            padding: 22
+            Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.35) }
             background: Rectangle {
-                radius: 14
+                radius: 22
                 color: Qt.rgba(28 / 255, 28 / 255, 28 / 255, 0.98)
                 border.width: 1
                 border.color: Qt.rgba(1, 1, 1, 0.12)
             }
             contentItem: Column {
-                spacing: 2
-                readonly property bool onItem: menu.target !== ""
-                readonly property bool inRecent: files.path === "recent:"
-                MenuRow { show: parent.onItem; label: "Ouvrir"; hint: "Entrée"; onTriggered: win.openSelection() }
-                MenuRow { show: parent.onItem && !parent.inRecent; label: "Renommer"; hint: "F2"; enabled: win.selection.length === 1; onTriggered: win.startRename() }
-                MenuSep { show: parent.onItem }
-                MenuRow { show: parent.onItem; label: "Copier"; hint: "Ctrl+C"; onTriggered: files.copy(win.selection, false) }
-                MenuRow { show: parent.onItem && !parent.inRecent; label: "Couper"; hint: "Ctrl+X"; onTriggered: files.copy(win.selection, true) }
-                MenuRow { show: !parent.inRecent; label: "Coller"; hint: "Ctrl+V"; enabled: files.canPaste; onTriggered: files.paste() }
-                MenuSep { show: !parent.inRecent }
-                MenuRow { show: !parent.onItem && !parent.inRecent; label: "Nouveau dossier"; hint: "Ctrl+Maj+N"; onTriggered: files.newFolder() }
-                MenuRow { show: !parent.onItem; label: "Ouvrir un terminal ici"; onTriggered: files.openTerminal() }
-                MenuRow { show: !parent.onItem; label: files.showHidden ? "Masquer les fichiers cachés" : "Afficher les fichiers cachés"; hint: "Ctrl+H"; onTriggered: files.toggleHidden() }
-                MenuSep { show: parent.onItem && !parent.inRecent }
-                MenuRow { show: parent.onItem && !parent.inRecent; label: "Mettre à la corbeille"; hint: "Suppr"; danger: true; onTriggered: files.trash(win.selection) }
+                spacing: 14
+                Text {
+                    text: "PROPRIÉTÉS"
+                    color: "#9A9A9A"
+                    font.family: win.grotesk
+                    font.pixelSize: 11
+                    font.letterSpacing: 1.32
+                }
+                Text {
+                    width: parent.width
+                    elide: Text.ElideMiddle
+                    text: propsDialog.info.name
+                    color: win.ink
+                    font.family: win.doto
+                    font.weight: Font.Black
+                    font.pixelSize: 24
+                    renderType: Text.QtRendering
+                }
+                Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.08) }
+                Repeater {
+                    model: propsDialog.info.rows
+                    delegate: Row {
+                        id: propRow
+                        required property var modelData
+                        spacing: 12
+                        Text {
+                            width: 100
+                            text: propRow.modelData[0]
+                            color: "#9A9A9A"
+                            font.family: win.grotesk
+                            font.pixelSize: 13
+                        }
+                        Text {
+                            width: 230
+                            wrapMode: Text.WrapAnywhere
+                            text: propRow.modelData[1]
+                            color: "#E6E6E6"
+                            font.family: win.grotesk
+                            font.pixelSize: 13
+                        }
+                    }
+                }
+                Item { width: 1; height: 4 }
+                Rectangle {
+                    anchors.right: parent.right
+                    width: 96
+                    height: 34
+                    radius: 17
+                    color: closeArea.containsMouse ? "#FFFFFF" : win.ink
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Fermer"
+                        color: "#0C0C0C"
+                        font.family: win.grotesk
+                        font.pixelSize: 13
+                        font.weight: Font.DemiBold
+                    }
+                    MouseArea { id: closeArea; anchors.fill: parent; hoverEnabled: true; onClicked: propsDialog.close() }
+                }
             }
         }
     }
@@ -708,52 +870,114 @@ Window {
         font.letterSpacing: 1.32
     }
 
-    component MenuRow: Rectangle {
-        id: row
-        property string label
-        property string hint
-        property bool danger: false
-        property bool show: true
-        signal triggered()
-        visible: show
-        width: 250
-        height: show ? 32 : 0
-        radius: 8
-        opacity: enabled ? 1 : 0.4
-        color: rowArea.containsMouse && enabled ? "#2A2A2A" : "transparent"
-        Text {
-            anchors.left: parent.left
-            anchors.leftMargin: 10
-            anchors.verticalCenter: parent.verticalCenter
-            text: row.label
-            color: row.danger ? win.accent : win.ink
-            font.family: win.grotesk
-            font.pixelSize: 13
+    // Menu (et sous-menu) au style Noth OS
+    component MenuPopup: Popup {
+        id: mp
+        property var entries: []
+        property bool isSub: false
+        function menuHeight() {
+            let h = 2 * padding;
+            for (const e of entries) h += e.sep ? 9 + 2 : 32 + 2;
+            return h;
         }
-        Text {
-            anchors.right: parent.right
-            anchors.rightMargin: 10
-            anchors.verticalCenter: parent.verticalCenter
-            text: row.hint
-            color: "#6E6E6E"
-            font.family: win.grotesk
-            font.pixelSize: 11
+        function place(px, py, exact) {
+            x = Math.max(8, Math.min(px, frame.width - width - 8));
+            y = Math.max(8, Math.min(py, frame.height - menuHeight() - 8));
         }
-        MouseArea {
-            id: rowArea
-            anchors.fill: parent
-            hoverEnabled: true
-            enabled: row.enabled
-            onClicked: { menu.close(); row.triggered(); }
+        padding: 6
+        width: 262
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        background: Rectangle {
+            radius: 14
+            color: Qt.rgba(28 / 255, 28 / 255, 28 / 255, 0.98)
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.12)
         }
-    }
+        contentItem: Column {
+            spacing: 2
+            Repeater {
+                model: mp.entries
+                delegate: Rectangle {
+                    id: row
+                    required property var modelData
+                    readonly property bool isSep: modelData.sep === true
+                    readonly property bool hasSub: modelData.sub !== undefined
+                    readonly property bool usable: !isSep && modelData.enabled !== false
+                    width: 250
+                    height: isSep ? 9 : 32
+                    radius: 8
+                    opacity: isSep || usable ? 1 : 0.4
+                    color: !isSep && usable && (rowArea.containsMouse || (hasSub && submenu.anchorRow === row)) ? "#2A2A2A" : "transparent"
 
-    component MenuSep: Rectangle {
-        property bool show: true
-        visible: show
-        width: 250
-        height: show ? 9 : 0
-        color: "transparent"
-        Rectangle { anchors.centerIn: parent; width: parent.width - 16; height: 1; color: Qt.rgba(1, 1, 1, 0.08) }
+                    Rectangle {
+                        visible: row.isSep
+                        anchors.centerIn: parent
+                        width: parent.width - 16
+                        height: 1
+                        color: Qt.rgba(1, 1, 1, 0.08)
+                    }
+                    // Coche (tri choisi)
+                    Rectangle {
+                        visible: row.modelData.checked === true
+                        anchors.left: parent.left
+                        anchors.leftMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 6
+                        height: 6
+                        radius: 3
+                        color: win.accent
+                    }
+                    Text {
+                        visible: !row.isSep
+                        anchors.left: parent.left
+                        anchors.leftMargin: row.modelData.checked !== undefined ? 24 : 10
+                        anchors.right: hintText.left
+                        anchors.rightMargin: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        elide: Text.ElideRight
+                        text: row.modelData.label || ""
+                        color: row.modelData.danger ? win.accent : win.ink
+                        font.family: win.grotesk
+                        font.pixelSize: 13
+                    }
+                    Text {
+                        id: hintText
+                        visible: !row.isSep
+                        anchors.right: parent.right
+                        anchors.rightMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: row.hasSub ? "›" : (row.modelData.hint || "")
+                        color: row.hasSub ? "#C8C8C8" : "#6E6E6E"
+                        font.family: win.grotesk
+                        font.pixelSize: row.hasSub ? 16 : 11
+                    }
+                    MouseArea {
+                        id: rowArea
+                        anchors.fill: parent
+                        enabled: row.usable
+                        hoverEnabled: true
+                        onContainsMouseChanged: {
+                            if (!containsMouse || mp.isSub)
+                                return;
+                            if (row.hasSub)
+                                submenu.showFor(row, row.modelData.sub);
+                            else
+                                submenu.close();
+                        }
+                        onClicked: {
+                            if (row.hasSub) {
+                                submenu.showFor(row, row.modelData.sub);
+                                return;
+                            }
+                            const key = row.modelData.key;
+                            submenu.close();
+                            menu.close();
+                            if (key)
+                                frame.runMenu(key);
+                        }
+                    }
+                }
+            }
+        }
     }
 }

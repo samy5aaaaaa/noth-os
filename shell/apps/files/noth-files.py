@@ -6,13 +6,17 @@ espace disque, tuiles à icônes en points. Interface en QML (Main.qml), logique
 
 Usage : noth-files [dossier]
 """
+import configparser
 import locale
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import threading
+import time
 import xml.etree.ElementTree as ET
+import zipfile
 from urllib.parse import unquote, urlparse
 
 from PySide6.QtCore import (QAbstractListModel, QByteArray, QFileSystemWatcher, QModelIndex, QObject, Property,
@@ -58,8 +62,96 @@ def human_size(n):
     return ""
 
 
-def sort_key(entry):
-    return (not entry["isDir"], locale.strxfrm(entry["name"].casefold()))
+def name_key(entry):
+    return locale.strxfrm(entry["name"].casefold())
+
+
+SORTS = {
+    "name": lambda e: (not e["isDir"], name_key(e)),
+    "date": lambda e: (not e["isDir"], -e.get("mtime", 0), name_key(e)),
+    "type": lambda e: (not e["isDir"], e["kind"], os.path.splitext(e["name"])[1].lower(), name_key(e)),
+    "size": lambda e: (not e["isDir"], -e.get("size", 0), name_key(e)),
+}
+
+ARCHIVE_EXTS = (".zip", ".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz")
+
+# Modèles de « Nouveau » intégrés : (libellé, nom du fichier, contenu, exécutable)
+NEW_FILES = {
+    "text": ("Document texte", "Nouveau document texte.txt", "", False),
+    "markdown": ("Document Markdown", "Nouveau document.md", "# Titre\n\n", False),
+    "script": ("Script shell", "Nouveau script.sh", "#!/usr/bin/env bash\n\n", True),
+}
+
+
+def xdg_user_dir(key, default):
+    """Lit ~/.config/user-dirs.dirs (ex. TEMPLATES → ~/Modèles)."""
+    conf = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"), "user-dirs.dirs")
+    try:
+        with open(conf, encoding="utf-8") as f:
+            for line in f:
+                if line.startswith(f"XDG_{key}_DIR="):
+                    return os.path.expandvars(line.split("=", 1)[1].strip().strip('"'))
+    except OSError:
+        pass
+    return os.path.join(HOME, default)
+
+
+def desktop_file(app_id):
+    """Chemin d'une entrée .desktop d'après son identifiant."""
+    dirs = [os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local", "share")]
+    dirs += (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
+    for d in dirs:
+        p = os.path.join(d, "applications", app_id)
+        if os.path.isfile(p):
+            return p
+    return ""
+
+
+def desktop_name(path):
+    cp = configparser.ConfigParser(interpolation=None, strict=False)
+    try:
+        cp.read(path, encoding="utf-8")
+        entry = cp["Desktop Entry"]
+    except (configparser.Error, KeyError, UnicodeDecodeError):
+        return ""
+    if entry.get("NoDisplay", "false").lower() == "true" or entry.get("Hidden", "false").lower() == "true":
+        return ""
+    return entry.get("Name[fr]") or entry.get("Name[fr_FR]") or entry.get("Name", "")
+
+
+def mime_of(path):
+    try:
+        out = subprocess.run(["xdg-mime", "query", "filetype", path], capture_output=True, text=True, timeout=5).stdout.strip()
+        if out:
+            return out
+    except (OSError, subprocess.SubprocessError):
+        pass
+    import mimetypes
+    return mimetypes.guess_type(path)[0] or "application/octet-stream"
+
+
+def is_archive(path):
+    low = path.lower()
+    return os.path.isfile(path) and low.endswith(ARCHIVE_EXTS)
+
+
+def archive_stem(name):
+    low = name.lower()
+    for ext in sorted(ARCHIVE_EXTS, key=len, reverse=True):
+        if low.endswith(ext):
+            return name[: -len(ext)]
+    return name
+
+
+def copy_name(folder, name, is_dir):
+    """« nom - Copie.ext », comme Windows, sans écraser l'existant."""
+    stem, ext = (name, "") if is_dir else os.path.splitext(name)
+    candidate = os.path.join(folder, f"{stem} - Copie{ext}")
+    i = 2
+    while os.path.lexists(candidate):
+        candidate = os.path.join(folder, f"{stem} - Copie ({i}){ext}")
+        i += 1
+    return candidate
 
 
 def unique_name(folder, base):
@@ -125,6 +217,7 @@ class Files(QObject):
         self._clipboard = []
         self._clip_cut = False
         self._busy = False
+        self._sort = "name"
         self._all = []
         self._watcher = QFileSystemWatcher()
         self._watcher.directoryChanged.connect(lambda _p: self._reload_soon.start())
@@ -197,6 +290,37 @@ class Files(QObject):
     @Property(bool, notify=busyChanged)
     def busy(self):
         return self._busy
+
+    @Property(str, notify=changed)
+    def sortMode(self):
+        return self._sort
+
+    @Slot(str)
+    def sortBy(self, mode):
+        if mode in SORTS:
+            self._sort = mode
+            self.reload()
+
+    # Modèles de l'utilisateur (~/Modèles) proposés dans « Nouveau »
+    @Slot(result="QVariantList")
+    def templates(self):
+        folder = xdg_user_dir("TEMPLATES", "Modèles")
+        out = []
+        try:
+            for e in sorted(os.scandir(folder), key=lambda e: e.name.casefold()):
+                if e.is_file() and not e.name.startswith("."):
+                    out.append({"label": os.path.splitext(e.name)[0], "path": e.path})
+        except OSError:
+            pass
+        return out
+
+    @Slot(str, result=bool)
+    def isArchive(self, path):
+        return is_archive(path)
+
+    @Slot(str, result=bool)
+    def isDir(self, path):
+        return os.path.isdir(path)
 
     @Property(str, notify=changed)
     def storageText(self):
@@ -275,14 +399,15 @@ class Files(QObject):
                 for e in it:
                     try:
                         is_dir = e.is_dir()
-                        size = 0 if is_dir else e.stat().st_size
+                        st = e.stat()
+                        size, mtime = (0 if is_dir else st.st_size), st.st_mtime
                     except OSError:
-                        is_dir, size = False, 0
+                        is_dir, size, mtime = False, 0, 0
                     items.append({"name": e.name, "path": e.path, "isDir": is_dir, "kind": kind_of(e.name, is_dir),
-                                  "hidden": e.name.startswith("."), "size": size})
+                                  "hidden": e.name.startswith("."), "size": size, "mtime": mtime})
         except OSError as err:
             self.message.emit(f"Lecture impossible : {err.strerror}")
-        items.sort(key=sort_key)
+        items.sort(key=SORTS.get(self._sort, SORTS["name"]))
         return items
 
     def _list_recent(self):
@@ -343,11 +468,7 @@ class Files(QObject):
 
     @Slot()
     def openTerminal(self):
-        where = self._path if not self._recent else HOME
-        try:
-            subprocess.Popen(["konsole", "--workdir", where], start_new_session=True)
-        except OSError:
-            self.message.emit("Terminal introuvable")
+        self.openTerminalAt(self._path if not self._recent else HOME)
 
     # --- Informations sur la sélection
     @Slot("QVariantList", result=str)
@@ -398,6 +519,221 @@ class Files(QObject):
             return
         self.reload()
         self.renameRequested.emit(target)
+
+    @Slot(str)
+    def newFile(self, key):
+        """Nouveau fichier : « text », « markdown », « script », ou chemin d'un modèle de ~/Modèles."""
+        if self._recent:
+            return
+        if key in NEW_FILES:
+            _label, name, content, executable = NEW_FILES[key]
+            target = unique_name(self._path, name)
+            try:
+                with open(target, "x", encoding="utf-8") as f:
+                    f.write(content)
+                if executable:
+                    os.chmod(target, os.stat(target).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+            except OSError as err:
+                self.message.emit(f"Impossible de créer le fichier : {err.strerror}")
+                return
+        elif os.path.isfile(key):
+            target = unique_name(self._path, os.path.basename(key))
+            try:
+                shutil.copy2(key, target)
+            except OSError as err:
+                self.message.emit(f"Impossible de créer le fichier : {err.strerror}")
+                return
+        else:
+            return
+        self.reload()
+        self.renameRequested.emit(target)
+
+    @Slot("QVariantList")
+    def duplicate(self, paths):
+        done = 0
+        for p in [p for p in paths if p and os.path.lexists(p)]:
+            target = copy_name(os.path.dirname(p), os.path.basename(p), os.path.isdir(p))
+            try:
+                if os.path.isdir(p) and not os.path.islink(p):
+                    shutil.copytree(p, target, symlinks=True)
+                else:
+                    shutil.copy2(p, target, follow_symlinks=False)
+                done += 1
+            except (OSError, shutil.Error):
+                self.message.emit("Impossible de dupliquer " + os.path.basename(p))
+        if done:
+            self.message.emit(f"{done} élément" + ("s" if done > 1 else "") + " dupliqué" + ("s" if done > 1 else ""))
+        self.reload()
+
+    @Slot("QVariantList")
+    def copyPath(self, paths):
+        text = "\n".join(p for p in paths if p)
+        if text:
+            QGuiApplication.clipboard().setText(text)
+            self.message.emit("Chemin copié" if "\n" not in text else "Chemins copiés")
+
+    def _in_background(self, work, done_message):
+        self._set_busy(True)
+
+        def run():
+            try:
+                work()
+                self._finished.emit(done_message)
+            except Exception as err:  # noqa: BLE001 : toute erreur est montrée à l'utilisateur
+                self._finished.emit("Erreur : " + str(err))
+
+        threading.Thread(target=run, daemon=True).start()
+
+    _finished = Signal(str)
+
+    def finish_background(self, text):
+        self._set_busy(False)
+        self.message.emit(text)
+        self.reload()
+
+    @Slot("QVariantList")
+    def compress(self, paths):
+        paths = [p for p in paths if p and os.path.lexists(p)]
+        if not paths or self._busy:
+            return
+        folder = os.path.dirname(paths[0])
+        base = os.path.basename(paths[0]) if len(paths) == 1 else "Archive"
+        if len(paths) == 1 and not os.path.isdir(paths[0]):
+            base = os.path.splitext(base)[0]
+        target = unique_name(folder, base + ".zip")
+
+        def work():
+            with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
+                for p in paths:
+                    if os.path.isdir(p) and not os.path.islink(p):
+                        for root, _dirs, names in os.walk(p):
+                            rel_root = os.path.relpath(root, folder)
+                            z.write(root, rel_root)
+                            for n in names:
+                                full = os.path.join(root, n)
+                                z.write(full, os.path.relpath(full, folder))
+                    else:
+                        z.write(p, os.path.basename(p))
+
+        self._in_background(work, "Archive créée : " + os.path.basename(target))
+
+    @Slot(str)
+    def extract(self, path):
+        if not is_archive(path) or self._busy:
+            return
+        folder = os.path.dirname(path)
+        target = unique_name(folder, archive_stem(os.path.basename(path)))
+
+        def work():
+            os.makedirs(target)
+            try:
+                unpack()
+            except Exception:
+                shutil.rmtree(target, ignore_errors=True)   # uniquement le dossier créé juste au-dessus
+                raise
+
+        def unpack():
+            if path.lower().endswith(".zip"):
+                with zipfile.ZipFile(path) as z:
+                    for member in z.namelist():   # refuse les chemins qui sortiraient du dossier
+                        dest = os.path.realpath(os.path.join(target, member))
+                        if not dest.startswith(os.path.realpath(target) + os.sep) and dest != os.path.realpath(target):
+                            raise ValueError("archive dangereuse (chemin hors du dossier)")
+                    z.extractall(target)
+            else:
+                shutil.unpack_archive(path, target, filter="data") if sys.version_info >= (3, 12) \
+                    else shutil.unpack_archive(path, target)
+
+        self._in_background(work, "Extrait dans « " + os.path.basename(target) + " »")
+
+    @Slot(str, result="QVariantList")
+    def appsFor(self, path):
+        """Applications capables d'ouvrir ce fichier (d'après « gio mime »), l'appli par défaut en premier."""
+        mime = mime_of(path)
+        try:
+            out = subprocess.run(["gio", "mime", mime], capture_output=True, text=True, timeout=5,
+                                 env={**os.environ, "LC_ALL": "C"}).stdout
+        except (OSError, subprocess.SubprocessError):
+            out = ""
+        default, ids = "", []
+        for line in out.splitlines():
+            if ":" in line and not line.startswith("\t") and line.rstrip().endswith(".desktop"):
+                default = line.rsplit(":", 1)[1].strip()
+            elif line.startswith("\t"):
+                ids.append(line.strip())
+        if default:
+            ids.insert(0, default)
+        apps, seen = [], set()
+        for app_id in ids:
+            if app_id in seen or app_id == "org.nothos.files.desktop":
+                continue
+            seen.add(app_id)
+            f = desktop_file(app_id)
+            name = desktop_name(f) if f else ""
+            if name:
+                apps.append({"label": name + (" (par défaut)" if app_id == default else ""), "id": app_id})
+            if len(apps) >= 10:
+                break
+        return apps
+
+    @Slot(str, str)
+    def openWith(self, app_id, path):
+        f = desktop_file(app_id)
+        if not f:
+            self.message.emit("Application introuvable")
+            return
+        try:
+            subprocess.Popen(["gio", "launch", f, path], start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError:
+            self.message.emit("Impossible de lancer l'application")
+
+    @Slot(str)
+    def openTerminalAt(self, path):
+        try:
+            subprocess.Popen(["konsole", "--workdir", path], start_new_session=True)
+        except OSError:
+            self.message.emit("Terminal introuvable")
+
+    @Slot(str, result="QVariantMap")
+    def properties(self, path):
+        """Propriétés d'un fichier ou d'un dossier (taille d'un dossier : 50 000 éléments au plus)."""
+        try:
+            st = os.lstat(path)
+        except OSError:
+            return {"name": os.path.basename(path), "rows": [["État", "Introuvable"]]}
+        is_dir = os.path.isdir(path)
+        rows = []
+        kinds = {"doc": "Document", "image": "Image", "audio": "Audio", "video": "Vidéo", "archive": "Archive"}
+        if os.path.islink(path):
+            kind_text = "Lien symbolique"
+        elif is_dir:
+            kind_text = "Dossier"
+        else:
+            kind_text = kinds.get(kind_of(path, False), "Fichier") + " · " + mime_of(path)
+        rows.append(["Type", kind_text])
+        loc = os.path.dirname(path)
+        rows.append(["Emplacement", "~" + loc[len(HOME):] if loc == HOME or loc.startswith(HOME + "/") else loc])
+        if is_dir:
+            total, files, dirs, cut = 0, 0, 0, False
+            for root, dnames, fnames in os.walk(path):
+                dirs += len(dnames)
+                for n in fnames:
+                    files += 1
+                    try:
+                        total += os.lstat(os.path.join(root, n)).st_size
+                    except OSError:
+                        pass
+                if files + dirs > 50000:
+                    cut = True
+                    break
+            rows.append(["Taille", ("plus de " if cut else "") + human_size(total)])
+            rows.append(["Contenu", f"{files} fichier" + ("s" if files > 1 else "") + f", {dirs} dossier" + ("s" if dirs > 1 else "")])
+        else:
+            rows.append(["Taille", human_size(st.st_size) + (f" ({st.st_size:,} octets)".replace(",", " ") if st.st_size >= 1024 else "")])
+        rows.append(["Modifié", time.strftime("%d/%m/%Y à %H:%M", time.localtime(st.st_mtime))])
+        rows.append(["Droits", stat.filemode(st.st_mode)])
+        return {"name": os.path.basename(path.rstrip("/")) or "/", "rows": rows}
 
     @Slot("QVariantList")
     def trash(self, paths):
@@ -500,6 +836,7 @@ def main():
     files = Files(start)
     files.setParent(app)
     files._done.connect(files.finish_paste, Qt.QueuedConnection)
+    files._finished.connect(files.finish_background, Qt.QueuedConnection)
     engine.rootContext().setContextProperty("files", files)
     engine.load(QUrl.fromLocalFile(os.path.join(HERE, "Main.qml")))
     if not engine.rootObjects():

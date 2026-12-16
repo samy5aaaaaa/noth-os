@@ -123,3 +123,10 @@ Pour voir les erreurs d'un widget : `journalctl --user -f | grep -i qml`.
 - **Raccourcis** : Entrée ouvrir, F2 renommer, Suppr corbeille, Ctrl+C / X / V, Ctrl+A, Ctrl+H fichiers cachés, Ctrl+Maj+N nouveau dossier, Ctrl+F recherche, Retour arrière / Alt+↑ dossier parent, Alt+← / Alt+→ historique, F5 actualiser, Échap.
 - **Installation** : `~/.local/share/noth-os/apps/files`, lanceur `~/.local/bin/noth-files` (ouvre Dolphin si PySide6 manque), entrée `org.nothos.files.desktop`, appli par défaut pour les dossiers (`xdg-mime`), premier bouton du dock. Paquet requis : `python3-pyside6`.
 - **Pas encore** : glisser-déposer, clés USB et disques externes dans la barre latérale, aperçus des images.
+
+## Fichiers : menus du clic droit (v0.8)
+
+- **Dans le vide** : Trier par ▸ (Nom, Date de modification, Type, Taille), Actualiser, Coller, Nouveau ▸ (Dossier, Document texte, Document Markdown, Script shell exécutable, puis les modèles de `~/Modèles`), Ouvrir un terminal ici, Afficher / masquer les fichiers cachés, Propriétés du dossier.
+- **Sur un élément** : Ouvrir, Ouvrir avec ▸ (applis données par `gio mime`, l'appli par défaut en premier ; lancement par `gio launch`), Ouvrir dans un terminal (dossier), Couper, Copier, Dupliquer (« nom - Copie »), Copier le chemin, Renommer, Compresser en ZIP, Extraire ici (zip, tar, tar.gz/bz2/xz ; une archive qui écrirait hors de son dossier est refusée), Mettre à la corbeille, Propriétés (type, emplacement, taille, contenu d'un dossier, date, droits).
+- **Raccourcis ajoutés** : Ctrl+D dupliquer, Ctrl+Maj+C copier le chemin, Alt+Entrée propriétés.
+- Les menus sont construits en QML (`menuEntries` / `runMenu` dans `Main.qml`, composant `MenuPopup` pour le menu et le sous-menu qui s'ouvre au survol).
