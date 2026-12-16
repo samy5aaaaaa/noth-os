@@ -491,8 +491,12 @@ Item {
 
             Image {
                 anchors.fill: parent
-                // contents/lockscreen → … → ~/.local/share, puis wallpapers/NothOS
-                source: Qt.resolvedUrl("../../../../../wallpapers/NothOS/contents/images/3840x2160.png")
+                // Fond choisi dans Réglages (« Aussi pour l'écran de verrouillage ») : ~/.local/share/noth-os/lock-wallpaper ;
+                // s'il n'existe pas, le fond Noth OS (contents/lockscreen → … → ~/.local/share/wallpapers/NothOS)
+                readonly property url custom: Qt.resolvedUrl("../../../../../noth-os/lock-wallpaper")
+                readonly property url noth: Qt.resolvedUrl("../../../../../wallpapers/NothOS/contents/images/3840x2160.png")
+                source: custom
+                onStatusChanged: if (status === Image.Error && source !== noth) source = noth
                 sourceSize: Qt.size(Math.max(1, parent.width * Screen.devicePixelRatio), Math.max(1, parent.height * Screen.devicePixelRatio))
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: false

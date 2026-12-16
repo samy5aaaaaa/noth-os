@@ -353,6 +353,52 @@ for w in "$REPO"/shell/widgets/*/; do
     fi
 done
 
+step "Appli Réglages et style Noth OS"
+# Copies d'origine (sans couleur d'accent ni transparence personnalisées) : noth-style repart d'elles
+mkdir -p "$BUILD/apps"
+rm -rf "$BUILD/lockscreen" "$BUILD/apps/files" "$BUILD/apps/settings"
+cp -r "$REPO/theme/lockscreen/org.nothos.desktop" "$BUILD/lockscreen"
+cp -r "$REPO/shell/apps/files" "$BUILD/apps/files"
+cp -r "$REPO/shell/apps/settings" "$BUILD/apps/settings"
+rm -rf "$APPS/settings"
+cp -r "$REPO/shell/apps/settings" "$APPS/settings"
+# Fichiers de disposition du bureau (Réglages → « Widgets du bureau »)
+mkdir -p "$STATE/layout"
+cp -f "$REPO"/shell/layout/*.js "$STATE/layout/"
+grep -o 'v[0-9][0-9.]*' "$REPO/README.md" | head -n 1 > "$STATE/version" || true
+cat > "$HOME/.local/bin/noth-settings" <<EOF
+#!/bin/sh
+# Noth OS — Réglages
+if python3 -c "import PySide6.QtQuick" 2>/dev/null; then
+    exec python3 "$APPS/settings/noth-settings.py" "\$@"
+fi
+exec systemsettings
+EOF
+cat > "$HOME/.local/bin/noth-style" <<EOF
+#!/bin/sh
+# Noth OS — applique le style choisi dans Réglages (accent, transparence, police de l'horloge, thème)
+exec python3 "$APPS/settings/noth_style.py" "\$@"
+EOF
+chmod +x "$HOME/.local/bin/noth-settings" "$HOME/.local/bin/noth-style"
+cat > "$DATA/applications/org.nothos.settings.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Réglages
+GenericName=Réglages du système
+Comment=Wi-Fi, Bluetooth, affichage, son, fond d'écran, apparence…
+Exec=$HOME/.local/bin/noth-settings %u
+Icon=preferences-system
+Terminal=false
+Categories=Settings;System;
+StartupWMClass=org.nothos.settings
+StartupNotify=true
+Keywords=réglages;paramètres;préférences;wifi;bluetooth;son;écran;fond;thème;
+EOF
+update-desktop-database "$DATA/applications" >/dev/null 2>&1 || true
+# Réapplique le style enregistré (accent, transparence…) sur les fichiers tout juste réinstallés
+python3 "$APPS/settings/noth_style.py" apply --no-restart >/dev/null 2>&1 || warn "Style Noth OS non réappliqué."
+info "Appli Réglages installée (dock, menu du logo)."
+
 # --- Barre du haut et dock ---------------------------------------------------
 if [ "$USE_LAYOUT" -eq 1 ]; then
     step "Barre du haut et dock"

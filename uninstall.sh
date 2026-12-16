@@ -36,6 +36,9 @@ rm -rf "$DATA/fonts/noth-os" "$DATA/wallpapers/NothOS" "$CONF/noth-os" "$DATA/pl
 rm -f "$DATA/color-schemes/NothOS.colors" "$DATA/konsole/NothOS.profile" "$DATA/konsole/NothOS.colorscheme" "$DATA/konsole/noth-terminal-glow.png"
 rm -rf "$DATA/aurorae/themes/NothOS" "$DATA/plasma/shells/org.nothos.desktop" "$DATA/noth-os/apps"
 rm -f "$HOME/.local/bin/noth-files" "$DATA/applications/org.nothos.files.desktop"
+rm -f "$HOME/.local/bin/noth-settings" "$HOME/.local/bin/noth-style" "$DATA/applications/org.nothos.settings.desktop"
+systemctl --user disable --now noth-theme-auto.timer >/dev/null 2>&1 || true
+rm -f "$CONF/systemd/user/noth-theme-auto.timer" "$CONF/systemd/user/noth-theme-auto.service"
 xdg-mime default org.kde.dolphin.desktop inode/directory 2>/dev/null || true
 rm -f "$CONF/systemd/user/plasma-kwin_wayland.service.d/noth-os-lockscreen.conf"
 rmdir "$CONF/systemd/user/plasma-kwin_wayland.service.d" 2>/dev/null || true

@@ -74,13 +74,13 @@ PlasmoidItem {
             PlasmaExtras.MenuItem {
                 text: "À propos de Noth OS"
                 icon: "help-about"
-                onClicked: root.run("kinfocenter")
+                onClicked: root.run("\"$HOME/.local/bin/noth-settings\" system")
             }
             PlasmaExtras.MenuItem { separator: true }
             PlasmaExtras.MenuItem {
                 text: "Réglages du système…"
                 icon: "configure"
-                onClicked: root.run("systemsettings")
+                onClicked: root.run("\"$HOME/.local/bin/noth-settings\"")
             }
             PlasmaExtras.MenuItem {
                 text: "Rechercher une application…"
