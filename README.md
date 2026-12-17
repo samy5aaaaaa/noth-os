@@ -214,6 +214,7 @@ Je travaille depuis plusieurs endroits, donc tout doit pouvoir se reconstruire d
 - [ ] Agenda : lecture des vrais rendez-vous
 - [ ] Bascule caméra PC / téléphone avec `scrcpy`
 - [ ] Applications maison
+- [ ] Faire en sorte de pouvoir personnaliser le bureau comme on le souhaite avec une bibliothèque de widgets (projet nothing-kde-widgets)
 - [ ] Première ISO installable
 
 ---
